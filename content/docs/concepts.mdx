@@ -71,8 +71,12 @@ Everything else has a sensible default.
 
 ## How a redemption flows
 
-When a player right-clicks a voucher (or runs `/voucher redeem`), ProVouchers runs
-these steps in order and stops at the first failure:
+When a player right-clicks a voucher (or runs `/voucher redeem`), ProVouchers first
+checks the per-player limits: [`redeem.rate-limit`](/docs/config#redeem) refuses a
+player who starts redeems too fast, and on `/voucher redeem`,
+[`redeem.code-guessing`](/docs/codes#unknown-codes) refuses every code while a player
+waits after trying too many unknown ones. It then runs these steps in order and stops
+at the first failure:
 
 1. **Is it a real voucher/code?** Unknown or removed ids are rejected.
 2. **Is it redeemable?** `unredeemable: true` vouchers are display-only.

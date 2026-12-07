@@ -195,7 +195,7 @@ voucher id.
 | `shop.not-enough-money` | The player cannot afford `{price}`. Nothing is charged. |
 | `shop.no-room` | The vouchers do not fit the player's inventory. Nothing is charged. |
 | `shop.changed` | The listing, its voucher or the charged amount changed since the menu opened. |
-| `shop.unavailable` | The listing is gone or not on sale, the player lost its permission, the economy cannot charge its price, the vouchers could not be made, or a `stackable: false` listing gives more copies than an inventory holds. |
+| `shop.unavailable` | The listing is gone or not on sale, the player lost its permission, the economy cannot charge its price, the vouchers could not be made, or the listing gives more copies than an empty inventory holds. |
 | `shop.no-economy` | No Vault economy is available. `/vouchershop` does not open, and a purchase is refused. |
 | `shop.payment-failed` | The economy refused the payment, or its balance check failed with an error. Nothing is charged. |
 | `shop.payment-unconfirmed` | The payment failed with an error, so whether money moved is unknown. Nothing is delivered or refunded. |
@@ -220,10 +220,13 @@ charged, and no voucher is dropped at the player's feet or put in the
 ### Vouchers that do not stack
 
 A voucher with [`stackable: false`](/docs/anti-dupe#stackable-or-anti-dupe) gives one
-item per copy, each in its own slot, so a purchase needs a free slot per copy and at most
-36 copies fit an empty inventory. A listing that gives more than 36 copies of such a
-voucher still shows in the menu, but every purchase of it is refused with
-`shop.unavailable`, the console logs why, and `/voucher doctor` names the listing.
+item per copy, each in its own slot, and so does a voucher whose item does not stack,
+such as an enchanted book. A purchase of such a voucher needs a free slot per copy, so
+at most 36 copies fit an empty inventory. A listing that gives more than 36 copies of
+such a voucher still shows in the menu, but every purchase of it is refused with
+`shop.unavailable` and the console logs why. `/voucher doctor` names the listing when
+its voucher has `stackable: false`; an item that does not stack shows only when a
+purchase is tried.
 
 ### Refunds
 
@@ -245,8 +248,8 @@ The console logs:
   and the charged amount
 - every refund, as a warning, and a refund that failed, as an error
 - a payment whose outcome is unknown, and a balance check that failed
-- a purchase refused because the economy cannot charge the price, or because a
-  `stackable: false` listing can never fit
+- a purchase refused because the economy cannot charge the price, or because the
+  listing can never fit
 - vouchers that could not be made, and a listing icon that could not be built, which
   leaves that listing out of the menu
 - every skipped listing, at startup and each time `config.yml` is read again

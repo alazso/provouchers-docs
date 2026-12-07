@@ -181,7 +181,7 @@ See [Anti-Dupe and Anti-Exploit](/docs/anti-dupe).
 | `redeem.rate-limit.per-second` | `10` | Redeems a player can start each second after those, `1` to `100`. Holding right-click sends about 5 a second, or 10 with a voucher in each hand. |
 | `redeem.code-guessing.enabled` | `true` | Limit how many unknown codes one player can try with `/voucher redeem`. Only a code that matches no loaded code counts; a disabled, expired, used-up or otherwise refused code does not. While a player waits, `/voucher redeem` refuses every code, even a real one, with the `code.too-many-unknown` message and the time left. |
 | `redeem.code-guessing.unknown-codes` | `5` | Unknown codes a player can try at once, `1` to `50`. |
-| `redeem.code-guessing.per` | `10m` | After those, one more each time `per` divided by `unknown-codes` passes (every 2 minutes with the defaults). A number followed by `s`, `m`, `h` or `d`, at most `1d`. |
+| `redeem.code-guessing.per` | `10m` | After those, one more each time `per` divided by `unknown-codes` passes (every 2 minutes with the defaults). A number followed by `s`, `m`, `h` or `d`, at most `1d`; blank means `10m`. |
 | `redeem.code-guessing.notify-staff` | `true` | Alert staff (`provouchers.notify`) when a player reaches the limit. The message is the `staff.code-guessing` language key. `anti-dupe.notify.enabled` does not affect it. With this on or off, the console logs one line when a player reaches the limit. |
 
 An existing `config.yml` is not given these keys, and without them both limits are on
@@ -275,7 +275,7 @@ Each entry under `shop.listings` is a section named by its key, 1 to 64 letters,
 | --- | --- | --- |
 | `voucher` | the key | The id of the voucher the listing sells. |
 | `price` | none | What one purchase costs in the economy's money: a number of at least `0.0001`. It is rounded to the economy's decimal places, at most 4, when charged. |
-| `amount` | `1` | Copies one purchase gives, `1` to `64`. A voucher with `stackable: false` takes one inventory slot per copy, so at most 36 copies of it fit. |
+| `amount` | `1` | Copies one purchase gives, `1` to `64`. A voucher with `stackable: false`, or one whose item does not stack, such as an enchanted book, takes one inventory slot per copy, so at most 36 copies of it fit. |
 | `permission` | none | When set, only players with this permission see and buy the listing. |
 
 A listing whose key, `price` or `amount` breaks these rules, or that is not a section,

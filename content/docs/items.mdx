@@ -200,6 +200,6 @@ Oraxen, Nexo) which already encodes the full item, or give the item through a
 
 ProVouchers can also store a fully serialized item: a `serialized:` reference that
 captures every detail of a real item (enchantments, name, lore, model data,
-attributes, and other components) exactly. The in-game command to capture a held
-item into one is planned for a later release, so for now a provider item or a
-`command:` reward is the practical route to a fully custom item.
+attributes, and other components) exactly.
+[`/voucher fromhand <id>`](/docs/commands#fromhand) captures the item in your main
+hand into a new voucher file whose `item:` is such a reference.
