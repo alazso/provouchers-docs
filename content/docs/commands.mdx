@@ -232,7 +232,9 @@ matches no code and clears nothing.
 Captures the item in your main hand as a new voucher: a confirm GUI shows the item
 rebuilt from its serialized form (exactly what the voucher will give, full
 fidelity), and confirming writes `vouchers/<id>.yml` and loads it immediately.
-Cancelling or closing the menu writes nothing.
+Cancelling or closing the menu writes nothing. A voucher item in your hand is captured
+without its ProVouchers voucher id and anti-dupe id, so the new voucher's items are its own
+and never count as duplicates of the item you held.
 
 ### gencodes
 

@@ -100,7 +100,7 @@ anything about *who* redeemed *what*.
 | --- | --- |
 | `redemptions` | Total successful redemptions. |
 | `voucher_redemptions` / `code_redemptions` | The split between item vouchers and typed codes. |
-| `dupes_blocked` | Duplicate voucher items rejected by anti-dupe. |
+| `dupes_blocked` | Duplicated anti-dupe vouchers caught on redeem, each counted once until the server restarts (each server remembers the last 4096), however many copies were made and however often they are clicked. |
 | `condition_denials` | Redemptions blocked because a condition failed. |
 | `top_reward_granted` | The reward type granted most often. |
 | `stashed` | Entries added to the Stash. |

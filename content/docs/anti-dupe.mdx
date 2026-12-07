@@ -14,7 +14,8 @@ Anti-dupe is chosen **per voucher**, because it trades off against stacking.
 Each voucher has a `stackable` flag:
 
 - **`stackable: true` (the default):** items carry only their voucher id, so they
-  stack freely (within a give and across gives) and are not dupe-tracked.
+  stack freely (within a give and across gives) and are not dupe-tracked. Switching a
+  voucher to `stackable: true` also stops the check for the items it already gave.
 - **`stackable: false`:** each item is stamped with its own unique id at give time.
   On redeem that id is recorded; if an id is seen twice, the second redeem is a
   duplicate and is rejected. Because a unique id makes every item different, these
@@ -68,7 +69,11 @@ anti-dupe:
 ## Staff alerts
 
 Players with the `provouchers.notify` permission receive a chat alert when a
-duplicate is detected, including who attempted it, which voucher, and the world. Turn
+duplicate is detected, including who attempted it, which voucher, and the world. Each
+duplicate alerts staff once per player that tries it, however often that player clicks
+it, until the server restarts (each server remembers the last 4096 alerts). A try that
+reached no staff member (alerts off, or nobody with the permission online) does not count,
+so a later try by that player still alerts staff. Turn
 the alert off with `anti-dupe.notify.enabled: false`, or change its wording by editing
 the `staff.duplicate-alert` key in your [language file](/docs/localization).
 
