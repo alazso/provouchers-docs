@@ -68,6 +68,7 @@ Read from the loaded configuration on each submission.
 | `loaded_vouchers` / `loaded_codes` | How many vouchers and codes are loaded. A code file counts once in `loaded_codes`, however many codes its `codes:` list holds. |
 | `voucher_count_bucket` / `code_count_bucket` | The same totals as a coarse range (`0`, `1-5`, `6-20`, `21-50`, `51-100`, `100+`). |
 | `loaded_bundles` | How many [voucher bundles](/docs/bundles) are loaded. |
+| `shop_listings` | How many voucher shop listings under [`shop.listings`](/docs/config#shop) the shop reads, not counting a listing it skips. A listing whose voucher is not loaded still counts. `0` when `shop.enabled` was off at startup. |
 | `most_common_reward` | The most-used reward type across all configured vouchers and codes. |
 | `reward_types_used` | The distribution of reward types in your configuration. |
 | `condition_types_used` | Which condition types you gate redemptions behind. |
@@ -79,6 +80,8 @@ Read from the loaded configuration on each submission.
 | `uses_soulbound` | Whether any voucher is soulbound. |
 | `uses_two_step` | Whether any voucher asks for two-step confirmation. |
 | `uses_batch_open` | Whether any voucher can be opened as a stack. |
+| `uses_rate_limit` | Whether the per-player redeem rate limit, [`redeem.rate-limit`](/docs/config#redeem), is on. |
+| `uses_code_guessing_limit` | Whether the per-player limit on unknown codes, [`redeem.code-guessing`](/docs/config#redeem), is on. |
 | `uses_code_batches` | Whether any code file lists its codes under [`codes:`](/docs/codes#many-codes-in-one-file). |
 | `stash_overflow` | Whether a give that does not fit is dropped or stashed. |
 | `uses_stash_expiry` | Whether Stash entries are set to expire. |
@@ -97,7 +100,7 @@ anything about *who* redeemed *what*.
 | --- | --- |
 | `redemptions` | Total successful redemptions. |
 | `voucher_redemptions` / `code_redemptions` | The split between item vouchers and typed codes. |
-| `dupes_blocked` | Duplicate voucher items rejected by anti-dupe. |
+| `dupes_blocked` | Duplicated anti-dupe vouchers caught on redeem, each counted once until the server restarts (each server remembers the last 4096), however many copies were made and however often they are clicked. |
 | `condition_denials` | Redemptions blocked because a condition failed. |
 | `top_reward_granted` | The reward type granted most often. |
 | `stashed` | Entries added to the Stash. |
@@ -105,6 +108,9 @@ anything about *who* redeemed *what*.
 | `stash_expired` | Entries that expired unclaimed. |
 | `codes_generated` | Codes made by `/voucher gencodes`. |
 | `bundle_gives` | Voucher bundles given or stashed, one per bundle per player, however many copies. |
+| `rate_limited` | Right-clicks on a voucher and `/voucher redeem` attempts that the redeem rate limit refused. |
+| `code_limits_reached` | Players reaching the unknown-code limit of `/voucher redeem`. A player counts once until their whole allowance of unknown codes is back, not for each code refused while they wait. |
+| `shop_purchases` | Completed voucher shop purchases. A refused or refunded purchase is not counted. |
 | `placeholder_requests` | Requests for ProVouchers' placeholders. |
 | `placeholders_requested` | Which placeholder names were asked for since the server started (`cooldown`, `cooldown_seconds`, `uses`, `uses_left`, `stash`, `total`, `total_left`), never the voucher ids in them. |
 
@@ -127,6 +133,7 @@ throws, is logged in the console and also reported as handled, with a
 | `reward.<type>` | A reward that failed, such as `reward.currency`. A reward that fails because a value in it, as written or after its placeholders, is not valid or names nothing loaded, such as a voucher id that names no voucher, is only logged. |
 | `give.undelivered` | Settling a give whose player logged out before it arrived. |
 | `hook.<name>` | An integration: `headdatabase`, `itemsadder`, `luckperms`, `nexo`, `oraxen`, `vault`, `worldguard`, `placeholderapi` or `miniplaceholders`. |
+| `shop.build`, `shop.economy`, `shop.withdraw`, `shop.refund` | A step of a voucher shop purchase: building the vouchers, checking whether the player can pay, taking the payment, and refunding a payment whose delivery failed. |
 | `shutdown`, `shutdown.give`, `shutdown.give-back`, `shutdown.claim-retry`, `shutdown.stash-restore` | A step of stopping the plugin. |
 
 Reports of one kind from one source are sent as one error with a count. Two reports are

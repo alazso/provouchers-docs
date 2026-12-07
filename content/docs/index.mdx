@@ -16,6 +16,8 @@ It aims to be approachable to configure and dependable in production:
 - **Indexed, persistent storage** (SQLite, MySQL, MariaDB, or PostgreSQL) instead
   of a flat file rescanned on every redeem.
 - **Anti-dupe that survives restarts**, with a per-item stamp checked off-thread.
+- **Per-player redeem limits** that slow auto-clickers and players guessing codes
+  with `/voucher redeem`.
 - **Loud validation**: a typo in a voucher file is reported by `/voucher reload`
   with the file and the reason, never silently ignored.
 - **A typed reward and condition system** that reads cleanly for beginners and

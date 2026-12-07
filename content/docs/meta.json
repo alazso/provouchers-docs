@@ -19,6 +19,7 @@
     "---Server Administration---",
     "commands",
     "stash",
+    "shop",
     "storage",
     "anti-dupe",
     "config",

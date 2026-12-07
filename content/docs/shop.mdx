@@ -1,0 +1,326 @@
+---
+title: Voucher Shop
+description: A menu where players buy vouchers with the server economy, at prices you set.
+---
+
+The voucher shop is a menu, opened with `/vouchershop`, where players buy vouchers with
+your server's economy through Vault. ProVouchers ships no listing and no price: nothing
+is for sale until you add listings under `shop.listings` in `config.yml`, and every
+price there is yours. A purchase gives ordinary voucher items, made for the buyer as
+`/voucher give` makes them, so an `owner-only` or soulbound voucher records the buyer
+as its owner and a relative [`expiry`](/docs/vouchers#expiry) counts from the purchase.
+
+## Turning it on
+
+The shop is off by default. It needs:
+
+- **Vault and an economy plugin.** The shop charges through the economy registered
+  with Vault, like the [`currency` reward](/docs/rewards#currency); see
+  [Economy](/docs/integrations#economy). Without one, `/vouchershop` answers
+  `shop.no-economy` instead of opening. The economy is looked up on every use, so an
+  economy plugin that registers with Vault after ProVouchers starts works without a
+  restart.
+- **`shop.enabled: true`** in `config.yml`, then a restart. `/vouchershop` is
+  registered only when `shop.enabled` is `true` at startup, so `/voucher reload` does
+  not turn the shop on or off.
+- **Listings** under `shop.listings`; see [Listings](#listings).
+
+Opening the shop needs `provouchers.shop`, which every player has by default. A player
+without it cannot use `/vouchershop`.
+
+## Opening the shop
+
+```text
+/vouchershop
+/vshop                              # the default alias
+execute as Steve run vouchershop    # opens the shop for Steve
+```
+
+`shop.command-aliases` lists extra names for `/vouchershop`, `[ vshop ]` by default.
+Add `shop` when no other plugin uses it: an alias never replaces another plugin's
+command. Aliases are trimmed and lower-cased, and an entry that is blank or holds a
+space is ignored. They are read at startup, so a change needs a restart.
+
+The command opens the shop for the player who runs it. From the console or a command
+block it answers `command.shop.players-only`. `execute as <player> run vouchershop`
+opens the shop for that player; `provouchers.shop` is checked on whoever runs the
+command, so the console can open the shop this way for any player.
+
+## Listings
+
+Each entry under `shop.listings` is one listing: its key names it, and the section under
+it holds its settings. The menu shows the listings in the order the file lists them.
+
+| Key | Default | Notes |
+| --- | --- | --- |
+| `voucher` | the listing's key | The id of the voucher it sells. Left out or blank, the listing sells the voucher named like the listing. |
+| `price` | none | What one purchase costs in your economy's money. Required. See [Prices](#prices). |
+| `amount` | `1` | Copies of the voucher one purchase gives, a whole number from `1` to `64`. |
+| `permission` | none | A permission a player needs to see and buy the listing. Left out or blank, every player who can open the shop sees it. |
+
+A listing's key is 1 to 64 letters, digits, `_` and `-`. Two listings can sell the same
+voucher, such as one copy and a pack.
+
+A listing is on sale while its voucher is loaded, is not `enabled: false`, and has no
+[`expiry`](/docs/vouchers#expiry) date that has passed. A listing that is not on sale is
+left out of the menu until that changes. A relative expiry such as `30d` counts from the
+purchase and never stops a sale, and neither does `active-from`: a voucher bought before
+its `active-from` cannot be redeemed until then.
+
+### Prices
+
+`price` is a YAML number written without quotes, such as `250` or `2.5`, of at least
+`0.0001`. A quoted price such as `"250"` is text, not a number, and so is the `set-me` of
+the commented example in `config.yml`.
+
+A purchase charges the price rounded to the decimal places the economy keeps (the
+economy's own setting, at most 4, and 2 for an economy that does not round), half to
+even: with 2 decimal places, `2.345` charges `2.34` and `2.355` charges `2.36`. A listing
+whose price rounds to zero, such as `0.001` with 2 decimal places, or is too large to
+charge exactly, is left out of the menu, and [`/voucher doctor`](#checking-the-shop)
+names it.
+
+The menu, the confirm menu and the messages show the charged amount as your economy
+plugin writes it, or as a plain number when the economy gives no text.
+
+### A listing that breaks a rule
+
+A listing is skipped when its key breaks the rule above, when it is written as a single
+value instead of a section, when its `price` is missing, not a number or below `0.0001`,
+or when its `amount` is not a whole number from 1 to 64. A key with a dot, or a listing
+indented under another listing, is read as nested and skipped too. `shop.listings`
+written as a list or a single value loads no listing.
+
+The other listings load as usual. Each skipped listing is logged as a console warning
+naming its path and the rule, at startup and each time `config.yml` is read again, and
+the reply of `/voucher reload` lists it:
+
+```text
+config.yml shop.listings.crate_key: price must be a number of at least 0.0001; the listing is skipped
+```
+
+## Example
+
+```yaml title="config.yml"
+shop:
+  enabled: true
+  listings:
+    crate_key:
+      price: 250
+    crate_key_x10:
+      voucher: crate_key
+      amount: 10
+      price: 2500
+      permission: myserver.shop.bulk
+```
+
+`crate_key` sells one copy of the `crate_key` voucher, named by the listing's key, to
+every player who can open the shop. `crate_key_x10` sells ten copies of the same voucher
+in one purchase, and only players with `myserver.shop.bulk` see it. Both prices stand in
+for your own.
+
+## The menu
+
+`/vouchershop` opens a chest menu titled `shop.title` and `shop.rows` high (1 to 6; the
+menu always has at least 3 rows, so 1 and 2 show as 3). Each listing shows as its
+voucher's item, stacked to the listing's `amount`, with the price (`shop.lore.price`),
+the amount when it is more than 1 (`shop.lore.amount`) and `shop.lore.buy` added below
+its lore.
+
+The listings fill every row but the last two. The second-to-last row is a row of glass
+panes, and the last row holds Previous (`shop.previous`) on the left, Close
+(`shop.close`) in the middle and Next (`shop.next`) on the right. Previous and Next show
+only when there is a page in that direction. With 6 rows, a page holds 36 listings.
+
+The menu shows only the listings the player can buy: those on sale, whose `permission`
+the player has, and whose price the economy can charge. When none is left, `/vouchershop`
+answers `shop.empty` instead of opening a menu.
+
+### The confirm menu
+
+Clicking a listing checks it again and opens a 3-row confirm menu titled
+`shop.confirm.title`. When the listing is no longer on sale or the player lost its
+permission, the click answers `shop.unavailable` instead, and when it changed,
+`shop.changed`.
+
+The confirm menu holds **Buy** (`shop.confirm.buy`, with `shop.confirm.buy-lore` naming
+the price, the amount and the voucher id) on the left, the voucher in the middle, and
+**Cancel** (`shop.confirm.cancel`, with `shop.confirm.cancel-lore`) on the right. Cancel
+goes back to the shop page the player came from. Buy closes the menu and makes the
+purchase; when it goes through, the shop opens again on the same page, unless the player
+has opened another inventory by then. A refused purchase leaves the menu closed and says
+why in chat.
+
+Buy ignores clicks in the first quarter second after the confirm menu opens.
+
+### Which clicks act
+
+A listing, Buy and Cancel act on a left or right click, with or without shift. On them,
+number keys, drops, double clicks and middle clicks do nothing. Every click in the shop's
+menus is cancelled, and so is every drag into them, even when another plugin un-cancels
+it at a lower event priority, so no item moves in or out of a menu.
+
+## Buying
+
+Each player has one purchase in progress at a time. After Buy, the vouchers are made, and
+then, right before charging, the purchase is checked again in this order:
+
+1. The listing still exists and is on sale, and the player has its `permission`.
+   Otherwise: `shop.unavailable`.
+2. The listing and its voucher have not changed since the menu opened, for example
+   through an edit applied with `/voucher reload`. Otherwise: `shop.changed`.
+3. An economy is available. Otherwise: `shop.no-economy`.
+4. The economy can charge the price, and the price rounds to the amount the menu showed.
+   Otherwise: `shop.unavailable` when it cannot be charged, `shop.changed` when the
+   amount differs.
+5. The vouchers fit the player's inventory; see [A full inventory](#a-full-inventory).
+   Otherwise: `shop.no-room`, or `shop.unavailable` for a listing that can never fit;
+   see [Vouchers that do not stack](#vouchers-that-do-not-stack).
+6. The player can afford the price. Otherwise: `shop.not-enough-money`, or
+   `shop.payment-failed` when the economy's balance check fails with an error.
+
+The economy then takes the payment, and the vouchers go into the inventory. The fit
+check, the payment and the delivery run as one step, so nothing can fill the inventory
+in between. A payment the economy refuses answers `shop.payment-failed`, and a delivery
+that fails is refunded; see [Refunds](#refunds).
+
+### Messages
+
+`{price}` is the charged amount as your economy plugin writes it, and `{voucher}` is the
+voucher id.
+
+| Message key | When |
+| --- | --- |
+| `shop.bought` | The purchase went through. Shows `{amount}`, `{voucher}` and `{price}`. |
+| `shop.not-enough-money` | The player cannot afford `{price}`. Nothing is charged. |
+| `shop.no-room` | The vouchers do not fit the player's inventory. Nothing is charged. |
+| `shop.changed` | The listing, its voucher or the charged amount changed since the menu opened. |
+| `shop.unavailable` | The listing is gone or not on sale, the player lost its permission, the economy cannot charge its price, the vouchers could not be made, or a `stackable: false` listing gives more copies than an inventory holds. |
+| `shop.no-economy` | No Vault economy is available. `/vouchershop` does not open, and a purchase is refused. |
+| `shop.payment-failed` | The economy refused the payment, or its balance check failed with an error. Nothing is charged. |
+| `shop.payment-unconfirmed` | The payment failed with an error, so whether money moved is unknown. Nothing is delivered or refunded. |
+| `shop.refunded` | The vouchers could not be delivered after the payment, and `{price}` was paid back. |
+| `shop.refund-failed` | The vouchers could not be delivered, and the refund failed too. |
+| `shop.empty` | `/vouchershop` finds no listing the player can buy, and no menu opens. |
+| `command.shop.players-only` | `/vouchershop` was run from the console or a command block without `execute as`. |
+
+These texts, and the menu texts above, are in the language files; see
+[Localization](/docs/localization#translating). A language file already in
+`plugins/ProVouchers/lang/` is not updated, so the shop texts show in English until it
+has these keys.
+
+### A full inventory
+
+The vouchers of one purchase must fit the 36 slots of the player's inventory and hotbar
+(not the armor or off-hand slots), counting the room left on stacks of the same item.
+When they do not fit, the purchase is refused with `shop.no-room` before anything is
+charged, and no voucher is dropped at the player's feet or put in the
+[Stash](/docs/stash), whatever [`stash.overflow`](/docs/stash#overflow) says.
+
+### Vouchers that do not stack
+
+A voucher with [`stackable: false`](/docs/anti-dupe#stackable-or-anti-dupe) gives one
+item per copy, each in its own slot, so a purchase needs a free slot per copy and at most
+36 copies fit an empty inventory. A listing that gives more than 36 copies of such a
+voucher still shows in the menu, but every purchase of it is refused with
+`shop.unavailable`, the console logs why, and `/voucher doctor` names the listing.
+
+### Refunds
+
+When putting the vouchers into the inventory fails after the payment, the whole charged
+amount is deposited back and the player gets `shop.refunded`. Vouchers that reached the
+inventory before the failure stay there. When the refund fails too, the player gets
+`shop.refund-failed`, and the console logs an error naming the player, the listing and
+the amount.
+
+When the payment itself fails with an error, ProVouchers cannot tell whether money
+moved, so it neither delivers nor refunds, and the player gets
+`shop.payment-unconfirmed`.
+
+## What is logged
+
+The console logs:
+
+- every purchase, with the player's name and UUID, the amount, the voucher, the listing
+  and the charged amount
+- every refund, as a warning, and a refund that failed, as an error
+- a payment whose outcome is unknown, and a balance check that failed
+- a purchase refused because the economy cannot charge the price, or because a
+  `stackable: false` listing can never fit
+- vouchers that could not be made, and a listing icon that could not be built, which
+  leaves that listing out of the menu
+- every skipped listing, at startup and each time `config.yml` is read again
+
+```text
+Shop: Steve (<uuid>) bought 10x 'crate_key' (listing 'crate_key_x10') for 2500.00
+```
+
+These failures are also sent as [error reports](/docs/metrics#error-reports): vouchers
+that could not be made (`shop.build`), a balance check that failed with an error
+(`shop.economy`), a payment that failed with an error (`shop.withdraw`) and a refund
+that failed (`shop.refund`).
+
+## Checking the shop
+
+[`/voucher doctor`](/docs/commands#doctor) has a `Shop` line:
+
+```text
+Shop: 4 listing(s) (not loaded: summer_key) (more copies than an inventory holds: rare_x50)
+```
+
+| Reads | Meaning |
+| --- | --- |
+| `off` | `shop.enabled` was `false` at startup. |
+| `4 listing(s)` | The listings that loaded. Skipped listings are not counted. |
+| `(not loaded: ...)` | Listings whose voucher is not loaded, is disabled or has expired. The menu leaves them out. |
+| `(below the economy's smallest amount: ...)` | Listings whose price rounds to zero at the economy's decimal places, or is too large to charge exactly. The menu leaves them out. |
+| `(more copies than an inventory holds: ...)` | Listings that give more than 36 copies of a `stackable: false` voucher. Every purchase of them is refused. |
+| `(no economy: purchases refused)` | No Vault economy is available, so the shop does not open. |
+
+## Metrics
+
+Two [metrics](/docs/metrics) charts cover the shop. Neither ever holds a price, a voucher
+or a player.
+
+| Chart | Meaning |
+| --- | --- |
+| `shop_listings` | How many listings loaded, or `0` when `shop.enabled` was `false` at startup. |
+| `shop_purchases` | Purchases that went through. A refused or refunded purchase is not counted. |
+
+## Editing in the browser
+
+With the [Web Config Editor](/docs/comficonf), the **Shop** section edits every `shop`
+key. The listings show as a list in menu order, each with its key (**Listing**),
+`voucher`, `price`, `amount` and `permission`. The editor checks the key against the
+rules above, a price of at least `0.0001`, an amount from 1 to 64 and a permission of
+one node without spaces, and warns that 1 and 2 rows show as 3. Saving `title`, `rows`
+or `listings` applies at once; `enabled` and `command-aliases` are marked **Restart
+required**.
+
+## Configuration
+
+```yaml title="config.yml"
+shop:
+  enabled: false
+  command-aliases: [ vshop ]   # extra names for /vouchershop
+  title: "<gradient:#FFD700:#FF8A00>Voucher Shop"
+  rows: 6                      # menu height, 1 to 6; the menu always has at least 3 rows
+  #listings:
+  #  example:
+  #    price: set-me
+  #  example_x10:
+  #    voucher: example
+  #    amount: 10
+  #    price: set-me
+  #    permission: myserver.shop.example
+```
+
+`/voucher reload`, without an id, applies `shop.title`, `shop.rows` and `shop.listings`
+at once. `shop.enabled` and `shop.command-aliases` are read at startup, so changing them
+needs a restart. A menu that is already open keeps what it showed, and a purchase from
+it is checked against the listings in effect. See the [config.yml
+Reference](/docs/config) for the rest of the file.
+
+| Permission | Default | Grants |
+| --- | --- | --- |
+| `provouchers.shop` | everyone | Open `/vouchershop` and buy from it |

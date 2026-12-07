@@ -17,6 +17,7 @@ remove names with [`command-aliases`](/docs/config#command-aliases) in `config.y
 | `/voucher bundle giveall <bundle> [amount] [permission]` | `provouchers.giveall` | admin | Give a voucher bundle to every online player. |
 | `/voucher bundle stash <player> <bundle> [amount]` | `provouchers.stashgive` | admin | Queue a voucher bundle in a player's Stash, online or offline. |
 | `/stash` | `provouchers.stash` | player | Open your [Stash](/docs/stash) of claimable virtual vouchers. |
+| `/vouchershop` | `provouchers.shop` | player | Open the [voucher shop](/docs/shop) and buy vouchers with the server economy. Registered only when `shop.enabled` is `true` at startup. |
 | `/voucher redeem <code> [argument]` | `provouchers.redeem` | player | Redeem a typeable code. |
 | `/voucher preview [id]` | `provouchers.preview` | admin | Browse loaded vouchers in a GUI and give yourself a copy, or open one voucher's info menu. |
 | `/voucher list` | `provouchers.list` | admin | List loaded vouchers, the code count and loaded bundles. |
@@ -25,8 +26,15 @@ remove names with [`command-aliases`](/docs/config#command-aliases) in `config.y
 | `/voucher import crazyvouchers` | `provouchers.import` | admin | Import CrazyVouchers configs as ProVouchers voucher files. |
 | `/voucher fromhand <id>` | `provouchers.fromhand` | admin | Capture the held item as a new voucher file, behind a confirm GUI. |
 | `/voucher gencodes <batch> <amount> [template]` | `provouchers.gencodes` | admin | Generate unique codes into a new code file. |
-| `/voucher doctor` | `provouchers.doctor` | admin | Print a diagnostic health report (storage, integrations, content, locale). |
+| `/voucher doctor` | `provouchers.doctor` | admin | Print a diagnostic health report (storage, integrations, shop, content, locale). |
 | `/voucher help` | none | any | List the commands the sender may use. `/voucher` alone does the same. |
+
+Every player has `provouchers.redeem`, `provouchers.stash` and `provouchers.shop` by
+default. Every other permission defaults to op. To keep `/voucher redeem`, `/stash` or
+`/vouchershop` from players, deny its permission to the default group in your permissions
+plugin and grant the same permission to the groups that should keep it. A denied permission
+applies to ops too, and in LuckPerms it also overrides `provouchers.*` and `*`, so grant the
+permission itself, not a wildcard, and give those groups a higher weight than `default`.
 
 ### give
 
@@ -81,6 +89,23 @@ whole bundle, from 1 to 2304. A bundle that is disabled, lists a voucher that is
 loaded, or would give more than 2304 of one voucher is refused whole, and nothing is
 given.
 
+### vouchershop
+
+```text
+/vouchershop
+/vshop             # the default alias
+```
+
+Opens the [voucher shop](/docs/shop), where players buy the listings set under
+[`shop.listings`](/docs/config#shop) with the server economy through Vault. The command
+is registered only when `shop.enabled` is `true` at startup, and `shop.command-aliases`
+sets its extra names; changing either needs a restart. When no economy is available it
+answers with the `shop.no-economy` message, and when no listing is on sale to the
+player, with `shop.empty`; neither opens the menu. The console opens the shop for a
+player with `execute as <player> run vouchershop`.
+
+Opening the shop needs `provouchers.shop`, which every player has by default.
+
 ### redeem
 
 ```text
@@ -92,6 +117,28 @@ Players use this for codes. The code must be typed exactly, honouring
 `case-sensitive` when the code sets it. A code with `has-argument: true` needs an
 argument after it, and any other code refuses one; see
 [Arguments](/docs/codes#arguments).
+
+Each `/voucher redeem` a player sends counts toward the
+[redeem limits](/docs/config#redeem):
+
+- `redeem.rate-limit` counts it together with the player's right-clicks on vouchers.
+  An attempt over the limit does nothing, and the player sees the `redeem.too-fast`
+  message in chat.
+- `redeem.code-guessing` lets a player send 5 unknown codes at once by default, then
+  one more every 2 minutes (`per` divided by `unknown-codes`). Only a code that matches
+  no loaded code counts. An unknown code that uses up the last try answers
+  `code.unknown` and then `code.too-many-unknown` with the time left. Until that time
+  passes, every code the player sends, even a real one, is refused with
+  `code.too-many-unknown` and is not looked up. The first time a player reaches the
+  limit, the console logs one line and, while `redeem.code-guessing.notify-staff` is
+  on, players with `provouchers.notify` get the `staff.code-guessing` alert; neither
+  repeats until all of the player's tries are back.
+
+Neither limit counts a `/voucher redeem` that the console, a command block, another
+player's `execute as` or a `player-command:` reward line runs for a player, such as
+`execute as Steve run voucher redeem WELCOME` from the console. Players with
+`provouchers.bypass.rate-limit` or `provouchers.bypass.code-guessing` skip the matching
+limit; ops have both by default.
 
 ### preview
 
@@ -116,6 +163,11 @@ loaded vouchers. Going back from that menu opens the full browser.
 Reloads every file in `vouchers/`, `codes/` and `bundles/`. If a file has a mistake
 (an unknown reward type, a bad material, an invalid expiry, a malformed condition), the
 reload reports it with the file name and the reason, and keeps loading the rest.
+
+Without an `id`, it also re-reads `config.yml` and the language files, and the reply
+names each listing under [`shop.listings`](/docs/config#shop) that is skipped, such as
+one without a valid `price`. A `redeem.rate-limit` or `redeem.code-guessing` value it
+has to replace or clamp is reported in the console only.
 
 Pass an `id` to reload only the `vouchers/<id>.yml`, `codes/<id>.yml` and
 `bundles/<id>.yml` files by that name, leaving every other loaded entry in place. This
@@ -180,7 +232,9 @@ matches no code and clears nothing.
 Captures the item in your main hand as a new voucher: a confirm GUI shows the item
 rebuilt from its serialized form (exactly what the voucher will give, full
 fidelity), and confirming writes `vouchers/<id>.yml` and loads it immediately.
-Cancelling or closing the menu writes nothing.
+Cancelling or closing the menu writes nothing. A voucher item in your hand is captured
+without its ProVouchers voucher id and anti-dupe id, so the new voucher's items are its own
+and never count as duplicates of the item you held.
 
 ### gencodes
 
@@ -204,19 +258,30 @@ Prints a quick health report: plugin version and server flavor, the storage back
 (with its [`ssl-mode`](/docs/storage#encryption) on MySQL, MariaDB and PostgreSQL) and
 whether the pool is connected, how many vouchers, codes, code files and bundles are
 loaded, which integrations were detected (economy, permissions, item providers,
-regions), the active locale and loaded languages, whether metrics are on, the
-[ComfiConf](/docs/comficonf) state, and whether PlaceholderAPI and MiniPlaceholders took
-ProVouchers' [placeholders](/docs/placeholders). Use it to confirm a fresh install or to
-diagnose a misconfiguration.
+regions), the [voucher shop](/docs/shop), the active locale and loaded languages,
+whether metrics are on, the [ComfiConf](/docs/comficonf) state, and whether
+PlaceholderAPI and MiniPlaceholders took ProVouchers' [placeholders](/docs/placeholders).
+Use it to confirm a fresh install or to diagnose a misconfiguration.
+
+The Shop line reads `off` when `shop.enabled` was off at startup. Otherwise it gives the
+number of listings and names the ones that cannot be sold: a voucher that is not loaded,
+disabled or expired, a price the economy cannot charge (such as one below its smallest
+amount), or more copies than an inventory holds. It also flags a missing economy,
+without which the shop does not open.
 
 ## Bypass and utility permissions
 
-| Permission | Effect |
-| --- | --- |
-| `provouchers.bypass.cooldown` | Ignore per-voucher redemption cooldowns. |
-| `provouchers.bypass.gamemode` | Redeem in any game mode (creative and spectator are blocked by default). |
-| `provouchers.bypass.owner` | Redeem an owner-only voucher belonging to another player. |
-| `provouchers.notify` | Receive a staff alert when a duplicate voucher is detected. |
+| Permission | Default | Effect |
+| --- | --- | --- |
+| `provouchers.bypass.cooldown` | op | Ignore per-voucher redemption cooldowns. |
+| `provouchers.bypass.gamemode` | op | Redeem in any game mode (creative and spectator are blocked by default). |
+| `provouchers.bypass.owner` | op | Redeem an owner-only voucher belonging to another player. |
+| `provouchers.bypass.rate-limit` | op | Start redeems, by right-click or `/voucher redeem`, without the [`redeem.rate-limit`](/docs/config#redeem) limit. |
+| `provouchers.bypass.code-guessing` | op | Send unknown codes with `/voucher redeem` without counting toward the [`redeem.code-guessing`](/docs/config#redeem) limit. |
+| `provouchers.notify` | op | Receive a staff alert when a duplicate voucher is detected (`staff.duplicate-alert`, while `anti-dupe.notify.enabled` is on), and when a player reaches the unknown-code limit of `/voucher redeem` (`staff.code-guessing`, while `redeem.code-guessing.notify-staff` is on). |
+| `provouchers.shop` | everyone | Open the [voucher shop](/docs/shop) with `/vouchershop`. |
+| `provouchers.bypass.*` | op | Every `provouchers.bypass` permission above. |
+| `provouchers.*` | op | Every permission in the tables on this page except the `provouchers.bypass` permissions. A permissions plugin that expands wildcards, such as LuckPerms, gives every permission that starts with `provouchers.` instead: the bypass permissions, the `provouchers.cooldown.<tier>` tiers and any `provouchers.use.<id>` node your conditions check. |
 
 ## Permission nodes you define
 
@@ -231,7 +296,10 @@ conditions:
 
 Grant that node to the players or groups who should be able to redeem the voucher.
 These are normal permissions you manage in your permissions plugin; they are not
-auto-created.
+auto-created. In LuckPerms or another permissions plugin that expands wildcards, a group
+with `provouchers.*` passes every condition on a `provouchers.use` node. To keep a voucher
+from such a group, use a node outside `provouchers.` in its condition, such as
+`myserver.vip`.
 
 ## Redeeming items
 
@@ -241,3 +309,7 @@ a voucher into an item frame is blocked, to keep it tied to its anti-dupe stamp.
 Right-clicking a mob, armor stand or other non-player entity with a voucher in hand is
 cancelled while [`redeem.block-entity-use`](/docs/config#redeem) is on, its default, so
 the game cannot spend or take the voucher. Other players are never affected.
+
+Right-clicks share [`redeem.rate-limit`](/docs/config#redeem) with the player's own
+`/voucher redeem`. A shift-right-click that opens a whole stack counts once, and a click
+over the limit does nothing and shows the `redeem.too-fast` message in the action bar.

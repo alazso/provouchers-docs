@@ -58,6 +58,20 @@ redeem:
   confirm-window-seconds: 5
   # How the confirmation is asked: chat (click again) or gui (a confirm/cancel menu).
   confirm-style: chat
+  # How fast one player can start redeems (right-clicks and their own /voucher redeem):
+  # up to "burst" at once, then "per-second" more each second.
+  rate-limit:
+    enabled: true
+    burst: 10          # 1 to 100
+    per-second: 10     # 1 to 100
+  # Unknown codes one player can try with /voucher redeem: "unknown-codes" at once,
+  # then one more each time "per" divided by "unknown-codes" passes. "per" is at most 1d.
+  code-guessing:
+    enabled: true
+    unknown-codes: 5   # 1 to 50
+    per: 10m
+    # Tell players with provouchers.notify when a player reaches the limit.
+    notify-staff: true
 
 stash:
   # Virtual vouchers players claim from a menu with /stash.
@@ -68,6 +82,25 @@ stash:
   notify-on-join: true
   expire-after: ""    # e.g. 30d; blank = never
   overflow: drop      # drop | stash
+
+shop:
+  # The voucher shop (/vouchershop), where players buy vouchers through Vault and an
+  # economy plugin. Nothing is for sale until you add listings; every price is yours.
+  enabled: false
+  command-aliases: [ vshop ]
+  title: "<gradient:#FFD700:#FF8A00>Voucher Shop"
+  rows: 6
+  # One entry per listing, shown in this order. voucher defaults to the key, amount
+  # (1 to 64) to 1, and price has no default. permission, when set, shows the listing
+  # only to players who have it.
+  #listings:
+  #  example:
+  #    price: set-me
+  #  example_x10:
+  #    voucher: example
+  #    amount: 10
+  #    price: set-me
+  #    permission: myserver.shop.example
 
 # ProVouchers' own placeholders for scoreboards, tab lists and holograms:
 # %provouchers_...% with PlaceholderAPI, <provouchers_...> with MiniPlaceholders.
@@ -143,6 +176,31 @@ See [Anti-Dupe and Anti-Exploit](/docs/anti-dupe).
 | `redeem.batch-open-quiet` | `true` | When batch-opening a stack, suppress per-item reward feedback (messages, titles, sounds) and show one summary line. |
 | `redeem.confirm-window-seconds` | `5` | How long a [two-step-authentication](/docs/vouchers#two-step-confirmation) confirmation stays valid. |
 | `redeem.confirm-style` | `chat` | How the confirmation is asked: `chat` (click again after a prompt) or `gui` (a confirm/cancel menu showing the voucher). |
+| `redeem.rate-limit.enabled` | `true` | Limit how fast one player starts redeems: right-clicks on a voucher and the player's own `/voucher redeem`, counted together. A shift-right-click that opens a whole stack counts once, and the Confirm button of a two-step menu does not count again. A refused click does nothing and shows the `redeem.too-fast` message in the action bar; a refused `/voucher redeem` shows it in chat. |
+| `redeem.rate-limit.burst` | `10` | Redeems a player can start at once, `1` to `100`. |
+| `redeem.rate-limit.per-second` | `10` | Redeems a player can start each second after those, `1` to `100`. Holding right-click sends about 5 a second, or 10 with a voucher in each hand. |
+| `redeem.code-guessing.enabled` | `true` | Limit how many unknown codes one player can try with `/voucher redeem`. Only a code that matches no loaded code counts; a disabled, expired, used-up or otherwise refused code does not. While a player waits, `/voucher redeem` refuses every code, even a real one, with the `code.too-many-unknown` message and the time left. |
+| `redeem.code-guessing.unknown-codes` | `5` | Unknown codes a player can try at once, `1` to `50`. |
+| `redeem.code-guessing.per` | `10m` | After those, one more each time `per` divided by `unknown-codes` passes (every 2 minutes with the defaults). A number followed by `s`, `m`, `h` or `d`, at most `1d`. |
+| `redeem.code-guessing.notify-staff` | `true` | Alert staff (`provouchers.notify`) when a player reaches the limit. The message is the `staff.code-guessing` language key. `anti-dupe.notify.enabled` does not affect it. With this on or off, the console logs one line when a player reaches the limit. |
+
+An existing `config.yml` is not given these keys, and without them both limits are on
+with the defaults above. Set `redeem.rate-limit.enabled` or
+`redeem.code-guessing.enabled` to `false` to turn one off. Players with
+`provouchers.bypass.rate-limit` are not rate limited, and players with
+`provouchers.bypass.code-guessing` are not counted toward the unknown-code limit. Both
+permissions default to op and come with `provouchers.bypass.*`, and with `provouchers.*`
+in a permissions plugin that expands wildcards, such as LuckPerms, so test the limits with
+a non-op account that has none of these (see
+[Bypass and utility permissions](/docs/commands#bypass-and-utility-permissions)).
+
+A `/voucher redeem` counts toward the limits only when the player sends it, not when the
+console, a command block, another player's `execute as` or a `player-command:` reward
+line runs it for them. The unknown-code count is kept in memory on each server and
+cleared by a restart. A whole number out of range is used as the nearest allowed value,
+and a `per` longer than `1d` is used as `1d`. Any other invalid value, such as `2.5` for
+a count or a `per` not in the form above, takes the default. The console logs a line
+for each.
 
 ## Auto-give
 
@@ -195,6 +253,36 @@ rest are read at startup and need a restart.
 | `stash.expire-after` | `""` | New entries lapse after this (e.g. `30d`); blank never expires. |
 | `stash.overflow` | `drop` | When a give does not fit a player's inventory: `drop` the items, or `stash` them. |
 
+## shop
+
+The [voucher shop](/docs/shop) where players buy vouchers with `/vouchershop`, through
+Vault and an economy plugin. ProVouchers ships no listing and no price.
+`/voucher reload` applies `shop.title`, `shop.rows` and `shop.listings`; `shop.enabled`
+and `shop.command-aliases` are read at startup and need a restart.
+
+| Key | Default | Notes |
+| --- | --- | --- |
+| `shop.enabled` | `false` | Register `/vouchershop` and its aliases. Opening the shop needs `provouchers.shop`, which every player has by default. |
+| `shop.command-aliases` | `[ vshop ]` | Extra names for `/vouchershop`. `[]` registers none. Add `shop` only when no other plugin uses it. |
+| `shop.title` | gradient | The menu title (MiniMessage). |
+| `shop.rows` | `6` | Menu height, `1` to `6`. The menu always has at least 3 rows, so `1` and `2` show as 3. |
+| `shop.listings` | none | What the shop sells: one entry per listing, shown in file order. |
+
+Each entry under `shop.listings` is a section named by its key, 1 to 64 letters, digits,
+`_` and `-`:
+
+| Key | Default | Notes |
+| --- | --- | --- |
+| `voucher` | the key | The id of the voucher the listing sells. |
+| `price` | none | What one purchase costs in the economy's money: a number of at least `0.0001`. It is rounded to the economy's decimal places, at most 4, when charged. |
+| `amount` | `1` | Copies one purchase gives, `1` to `64`. A voucher with `stackable: false` takes one inventory slot per copy, so at most 36 copies of it fit. |
+| `permission` | none | When set, only players with this permission see and buy the listing. |
+
+A listing whose key, `price` or `amount` breaks these rules, or that is not a section,
+is skipped, and the console and the `/voucher reload` reply name it. The menu also leaves
+out a listing while its voucher is not loaded, disabled or expired, or while its price
+rounds to 0 at the economy's decimal places, and `/voucher doctor` names those listings.
+
 ## placeholders
 
 | Key | Default | Notes |
@@ -223,13 +311,15 @@ language files in `lang/`. These settings take effect at once:
   `anti-dupe.warning.text`, `anti-dupe.notify.enabled`
 - `redeem.left-click-preview`, `redeem.block-entity-use`, `redeem.batch-open-quiet`,
   `redeem.confirm-window-seconds`, `redeem.confirm-style`
+- every key under `redeem.rate-limit` and `redeem.code-guessing`
 - `stash.title`, `stash.rows`, `stash.overflow`
+- `shop.title`, `shop.rows`, `shop.listings`
 
 The rest decide what is built while the server starts, so changing them needs a
 restart: `command-aliases`, the `locale` settings, everything under `storage`,
 `stash.enabled`, `stash.command-aliases`, `stash.notify-on-join`,
-`stash.expire-after`, the `cooldown` tiers, `auto-give.first-join`,
-`placeholders.enabled`, and `metrics.enabled`.
+`stash.expire-after`, `shop.enabled`, `shop.command-aliases`, the `cooldown` tiers,
+`auto-give.first-join`, `placeholders.enabled`, and `metrics.enabled`.
 
 When `config.yml` cannot be read or is not valid YAML at startup, ProVouchers stays
 disabled and the console names the problem and its line. At `/voucher reload`, the

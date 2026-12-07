@@ -134,6 +134,65 @@ Neither file ever replaces one that exists. One batch is made at a time. To stop
 code, remove it from the list and run `/voucher reload <batch>`; to stop them all, set
 `enabled: false`. The permission is `provouchers.gencodes`.
 
+## Unknown codes
+
+`/voucher redeem` limits how many unknown codes one player can try, which slows a player
+who guesses codes. The limit is on by default and set under `redeem.code-guessing` in
+`config.yml`:
+
+```yaml title="config.yml"
+redeem:
+  code-guessing:
+    enabled: true
+    unknown-codes: 5   # 1 to 50
+    per: 10m           # a number followed by s, m, h or d, at most 1d
+    notify-staff: true
+```
+
+A player can try `unknown-codes` unknown codes at once, then one more each time `per`
+divided by `unknown-codes` passes: with these values, 5 codes, then one every 2 minutes.
+Only a code that matches no loaded code counts, including a code typed in the wrong case
+when it has `case-sensitive: true`. A code that exists but is refused, because it is
+disabled, expired, not active yet or used up, or its argument or conditions are not met,
+does not count.
+
+The unknown code that uses up the last try is answered with `code.unknown` and then
+`code.too-many-unknown`, which shows the time left. While the player waits,
+`/voucher redeem` refuses every code they send, even a real one, with
+`code.too-many-unknown`, and does not look the code up, so nothing is used up.
+
+When a player reaches the limit, the console logs one line naming the player, and while
+`notify-staff` is `true`, players with `provouchers.notify` receive the
+`staff.code-guessing` alert. The codes the player typed are never logged. Both come once
+when a player runs out, and not again until the player's full allowance of unknown codes
+has come back, even if the player keeps trying codes as each wait ends.
+`anti-dupe.notify.enabled` does not turn this alert off.
+
+These are not counted:
+
+- players with `provouchers.bypass.code-guessing`, which ops have by default, so test the
+  limit with a non-op account;
+- `/voucher redeem` run for a player by the console, a command block or another player
+  (`execute as <player> run voucher redeem <code>`), or by a `player-command:` reward line.
+
+The count is kept in memory on each server and a restart clears it; servers that share a
+database do not share it. `/voucher reload` applies a changed setting at once. To turn the
+limit off, for example for an event where players are meant to guess codes, set
+`redeem.code-guessing.enabled` to `false` and run `/voucher reload`. To exempt some
+players only, grant them `provouchers.bypass.code-guessing`.
+
+A player's own `/voucher redeem` also counts toward the redeem rate limit,
+`redeem.rate-limit` (see [redeem](/docs/config#redeem)), together with their right-clicks
+on vouchers. A `/voucher redeem` that limit refuses answers `redeem.too-fast` and does not
+look the code up, so it is not counted as an unknown code.
+
+<Callout>
+The limit slows guessing; it does not make a short code safe. It counts each player on
+their own, so many accounts get many tries, and a word such as `WELCOME` can be guessed or
+passed around. For a code that must stay secret, use the long random codes of
+[`/voucher gencodes`](#generating-codes).
+</Callout>
+
 ## Arguments
 
 A code with `has-argument: true` takes a value typed after it, which rewards use through

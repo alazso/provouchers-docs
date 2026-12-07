@@ -11,8 +11,9 @@ plugin, and the matching feature lights up.
 
 ## Economy
 
-Used by the [`economy` condition](/docs/conditions#economy-balance) and the
-[`currency` reward](/docs/rewards#currency).
+Used by the [`economy` condition](/docs/conditions#economy-balance), the
+[`currency` reward](/docs/rewards#currency) and the [voucher shop](/docs/shop)
+(`/vouchershop`).
 
 ProVouchers reads the economy provider registered with **Vault**, so it works with
 any Vault-compatible economy for that provider's currency:
@@ -32,6 +33,14 @@ conditions:
 
 Nothing to configure: install Vault and an economy plugin, and both the reward and
 the condition work.
+
+The voucher shop also needs `shop.enabled: true` in `config.yml`, which takes a restart,
+and listings with prices under `shop.listings` (see [shop](/docs/config#shop)). It charges
+each price rounded to the decimal places the economy keeps (at most 4, and 2 for an
+economy that does not round) and shows prices as the economy plugin writes them. A
+listing whose price rounds to zero for that economy is not offered, and
+`/voucher doctor` names it. Without an economy, `/vouchershop` answers `shop.no-economy`
+and sells nothing.
 
 <Callout>
 Vault's economy interface is single-currency. Multi-currency plugins expose only
@@ -155,7 +164,7 @@ right tool.
 
 | Capability | Works via | Status |
 | --- | --- | --- |
-| Economy (give/take, balance check) | Vault | Works now |
+| Economy (give/take, balance check, voucher shop) | Vault | Works now |
 | Permissions (condition) | Bukkit | Works now |
 | Ranks (condition) | LuckPerms | Works now |
 | Placeholders | PlaceholderAPI, MiniPlaceholders | Works now |
