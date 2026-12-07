@@ -19,6 +19,18 @@ Two keys hold rewards:
 - **`random-rewards:`** picks exactly one weighted set per redeem (see
   [Random rewards](#random-rewards)).
 
+`heal`, `feed` and `repair` can also be written as the keyword alone, or with nothing
+after the colon: `- "heal"` and `- "feed"` mean `full`, and `- "repair"` repairs both
+hands fully.
+
+<Callout type="warn">
+Put every reward line in quotes. YAML reads an unquoted line such as `- heal: full` as a
+mapping instead of text, so `/voucher reload` fails the file with
+`rewards[1] (heal) is not in quotes, so YAML reads it as a mapping`, followed by the fix.
+The same applies to the lines under `random-rewards:`, and a `rewards:` that is not a
+list fails the same way.
+</Callout>
+
 ## Reward types
 
 | Type (and aliases) | Value format | Effect |
@@ -33,9 +45,17 @@ Two keys hold rewards:
 | `item` (`give-item`) | `<reference> [amount]` | Gives an item (vanilla or provider) |
 | `itemsadder` / `oraxen` / `nexo` | `<id> [amount]` | Provider item shorthand |
 | `currency` (`economy`, `money`, `eco`) | `[give\|take] <amount>` | Gives or takes currency |
+| `xp` (`experience`, `exp`) | `<amount> [levels\|points]` | Gives experience points or levels |
 | `group` (`rank`) | `<add\|remove> <group> [duration]` | Adds or removes a permission group |
 | `permission` (`perm`) | `<add\|deny\|remove\|set> <node> [value]` | Sets or clears a permission node |
 | `discord` | `<@name\|url> <message>` | Posts a message to a Discord webhook |
+| `heal` (`health`) | `full`, `<points>` or `<percent>%` | Restores health |
+| `feed` (`food`, `hunger`) | `full` or `<food> [saturation]` | Restores food and saturation |
+| `effect` (`potion-effect`, `potion`) | `<effect> [duration] [level] [options]` | Gives a potion effect |
+| `repair` (`fix`) | `[targets] [amount]` | Repairs damaged items |
+| `teleport` (`tp`) | `<world> <x> <y> <z> [yaw pitch]`, `@<name>` or `spawn [world]` | Teleports the player |
+| `voucher` | `<id> [amount]` | Gives copies of a voucher |
+| `bundle` | `<id> [amount]` | Gives copies of a [voucher bundle](/docs/bundles) |
 
 ### command and player-command
 
@@ -60,6 +80,13 @@ rewards:
 
 `title` splits on the first `|` into title and subtitle; the subtitle is optional.
 All four accept MiniMessage and PlaceholderAPI (see [Text](/docs/text)).
+
+The argument typed after a code (`%arg%`) shows in these four exactly as typed:
+MiniMessage tags such as colours and click links, PlaceholderAPI placeholders and
+MiniPlaceholders tags in it are not resolved, and a `|` in it does not start a title's
+subtitle. Inside a tag's arguments, such as the command of a `<click:run_command:...>`,
+it is inserted as written, and `/voucher redeem` then accepts only one word (see
+[Code arguments](/docs/codes#arguments)).
 
 ### sound
 
@@ -209,7 +236,180 @@ to corrupt the payload. The `@name` form is recommended so the secret URL lives 
 place. The POST is asynchronous and a failure is logged, never aborting the other rewards.
 Put a `discord` reward in a [`random-rewards`](/docs/vouchers) set to announce only the
 rare hits; during a batch open it is skipped, like other notifications, so a stack does
-not spam the webhook.
+not spam the webhook. When the server stops, it waits at most 5 seconds for a post that
+is still being sent; a post cut off this way is logged as failed.
+
+### heal and feed
+
+```yaml
+rewards:
+  - "heal: full"     # all health
+  - "heal: 6"        # 6 health points (3 hearts)
+  - "heal: 50%"      # half the player's maximum health
+  - "feed: full"     # food and saturation to 20
+  - "feed: 6 4"      # 6 food points and 4 saturation points
+  - "heal"           # the keyword alone means full
+```
+
+`heal` adds health, never past the player's maximum: `full`, a number of health points
+(two points are one heart), or a percent of the player's maximum health. The percent is
+of the maximum health attribute with its modifiers, so a server that raises maximum
+health heals more points for the same percent. Nothing happens to a dead player or one
+at full health. `heal` fires a regain-health event (`EntityRegainHealthEvent`), so
+another plugin, such as a combat or arena plugin, can cancel it.
+
+`feed: full` sets food and saturation to 20 and clears exhaustion. `feed: <food>
+[saturation]` adds food points up to 20 and, when given, saturation points up to the
+new food level, the most the game allows. Without a saturation number the player keeps
+their saturation, but no more than the new food level. Food is a whole number,
+saturation may have decimals, and neither can be a percent.
+
+Both can be written as the keyword alone, or with nothing after the colon, to mean
+`full`. An amount may be a placeholder such as `%random:2-8%`, which is checked once it
+is filled in: one that comes out empty or invalid fails the reward and is logged, instead
+of restoring everything. Every other amount is checked by `/voucher reload`.
+
+### effect
+
+```yaml
+rewards:
+  - "effect: speed 2m 2"                              # Speed II for two minutes
+  - "effect: minecraft:fire_resistance 30s"           # level 1
+  - "effect: night_vision infinite 1 hide-particles"  # options go anywhere after the effect
+  - "effect: haste %random:10-30%s"                   # a random duration keeps its unit
+```
+
+`effect` (aliases `potion-effect` and `potion`) gives the player a potion effect,
+written as `<effect> [duration] [level] [options]`:
+
+- The **effect** is its key, such as `speed` or `minecraft:night_vision`, in any letter
+  case.
+- The **duration** is a whole number followed by `s`, `m`, `h` or `d`, or `infinite`.
+  It defaults to `30s`. A number without a unit fails, since the level follows the
+  duration: `speed 30s 2` is Speed II.
+- The **level** counts from 1 (`2` is Speed II) up to 255, and defaults to 1. This
+  differs from `/effect give`, which takes seconds and an amplifier that counts from 0.
+- The **options** `hide-particles`, `hide-icon` and `ambient` change how the effect
+  shows, and may appear anywhere after the effect.
+
+An instant effect (`instant_health`, `instant_damage`, `saturation`) is applied once.
+Giving an effect the player already has follows vanilla: the stronger or longer one
+stays, and durations do not add up. The effect fires `EntityPotionEffectEvent`, so
+another plugin can cancel it. To restore a set amount of health, [`heal`](#heal-and-feed)
+does not depend on an effect level.
+
+An unknown effect fails the file at `/voucher reload`. An old Bukkit name gets a hint,
+such as `INCREASE_DAMAGE` suggesting `strength`, and so does a key written with hyphens,
+such as `night-vision`. A duration or level that holds a placeholder is checked once it
+is filled in, except that a duration made of a whole `%random:a-b%` needs its unit after
+the placeholder (`%random:10-30%s`) and must not roll below 1, and a level made of a
+whole `%random:a-b%` must stay within 1 to 255; these fail at reload. The
+[reward preview](/docs/vouchers#reward-preview) lists an effect as, for example,
+"Speed II (2m)".
+
+### repair
+
+```yaml
+rewards:
+  - "repair"                    # both hands, fully
+  - "repair: armor 25%"         # each armor piece by a quarter of its durability
+  - "repair: hand offhand 100"  # 100 durability points on the item in each hand
+  - "repair: all"               # every item the player carries
+```
+
+`repair` (alias `fix`) repairs damaged items, written as `[targets...] [amount]`. The
+targets are `held` (both hands, the default), `hand`, `offhand` (or `off-hand`), `armor`
+(or `armour`) and `all` (the whole inventory, the armor and the off hand), in any
+combination; a slot two targets cover is repaired once. The amount comes after the
+targets: `full` (the default), a whole number of durability points, or a percent of each
+item's maximum durability, rounded up. `repair` alone repairs both hands fully, so a
+player can hold the voucher in one hand and the tool in the other.
+
+Vouchers, unbreakable items, undamaged items, items without durability, and items whose
+durability ItemsAdder or Oraxen keep are left as they are. Enchantments, Mending
+included, and the anvil repair cost are not changed.
+
+The amount may be a placeholder such as `%arg%`. It fills in the amount only, never a
+target, so `repair: hand %arg%` with an empty argument fails and is logged instead of
+repairing fully.
+
+### teleport
+
+```yaml
+locations:
+  arena: "world 100.5 64 -200.5 90 0"   # world x y z, then optional yaw and pitch
+  lobby:
+    world: world
+    x: 0.5
+    y: 80
+    z: 0.5
+
+rewards:
+  - "teleport: @arena"                        # a place from the locations: map
+  # - "teleport: world 100.5 64 -200.5"       # coordinates, keeping the player's facing
+  # - "teleport: world 100.5 64 -200.5 90 0"  # coordinates with yaw and pitch
+  # - "teleport: minecraft:the_nether 0 70 0" # a world named by its key
+  # - "teleport: spawn"                       # the main world's spawn point
+  # - "teleport: spawn world_nether"          # a world's spawn point
+```
+
+`teleport` (alias `tp`) sends the player to coordinates, to a place named in the file's
+[`locations:` map](/docs/vouchers#locations), or to a world's spawn point. A world is
+named as Bukkit names it, such as `world_nether`, or by its key, such as
+`minecraft:the_nether`. Without a yaw and pitch the player keeps facing the same way; a
+pitch is between -90 and 90. A teleport is exact: the world must be loaded and the
+height inside the world, and no safe spot is searched for.
+
+In the teleport line, the world, the location name and each number may hold a
+placeholder such as `%arg%` or `%random:-500-500%`. Each is replaced on its own, so a
+value with a space, or an empty value, fails the teleport instead of changing the line.
+The `locations:` map takes no placeholders. With `%arg%` in the coordinates, a player
+redeeming a code chooses where to go; `@%arg%` only reaches the file's own locations.
+
+The player moves on the tick after the redeem, after every other reward that acts at
+once and after `player-command:` lines, so a sound plays and an `item:` that does not
+fit drops where the player redeemed. `command:`, `broadcast:`, `item: @name`, `group:`
+and `permission:` lines are not ordered against the teleport. A player on a vehicle or
+in a bed is taken off it first.
+
+A redeem teleports at most once. A file whose rewards could teleport twice in one
+redeem fails at `/voucher reload`, and opening several copies at once, by a batch open
+or Stash claims, moves the player once. A `teleport: @name` whose name is not in
+`locations:` also fails at reload.
+
+A world that is not loaded, a height outside the world, and a teleport that another
+plugin refuses or cancels are logged, and the voucher or code is used up all the same. For
+warps from EssentialsX, CMI or HuskHomes, use the warp plugin's command: a `warp:` line
+fails at load with a hint such as `command: warp <name> %player%`.
+
+### voucher and bundle
+
+```yaml
+rewards:
+  - "voucher: crate_key 3"   # 3 copies of the crate_key voucher
+  - "bundle: starter"        # 1 copy of the starter bundle
+  - "bundle: starter 2"      # 2 copies of the whole bundle
+```
+
+`voucher: <id> [amount]` gives copies of a voucher and `bundle: <id> [amount]` gives
+copies of a [voucher bundle](/docs/bundles), delivered the way `/voucher give` and
+`/voucher bundle give` deliver them: what does not fit the inventory follows
+[`stash.overflow`](/docs/config#stash), and vouchers that cannot reach a player who
+logged out go to their [Stash](/docs/stash), or are logged when the Stash is disabled.
+The amount is a whole number from 1 to 2304 and defaults to 1.
+
+The id is looked up when the reward runs, so a reload that removes a voucher or bundle
+is reported by the reward, not by the file: an unknown voucher, or an unknown or
+disabled bundle, fails that line and is logged. A `bundle:` reward gives each voucher
+the bundle lists that is loaded and comes to at most 2304 at once, and logs the others.
+The id and the amount may each be a placeholder such as `%arg%` or `%random:1-3%`; each
+is replaced on its own and must stay one word. Neither reward is skipped when a stack is
+mass-opened, so every voucher opened gives its copies.
+
+<Callout type="warn">
+A voucher whose rewards give copies of itself multiplies with every redeem. A give is
+not a redeem, so it never loops on its own, but each redeem hands out more copies.
+</Callout>
 
 ## Placeholders
 
@@ -219,12 +419,25 @@ reward value:
 | Placeholder | Becomes |
 | --- | --- |
 | `%player%` | The redeeming player's name |
-| `%arg%` | The argument from `/voucher redeem <code> <arg>` (codes with `has-argument`) |
+| `%arg%` | The argument from `/voucher redeem <code> <arg>` (codes with `has-argument: true`), or the one given to `/voucher stashgive` |
 | `%random:min-max%` | A random integer in the inclusive range |
 | `%random:min-max:name%` | A **named** roll: the same name resolves to one shared value per redeem |
 
 (`%expiry%` is also available, but only in a voucher's display name and lore: see
 [Vouchers](/docs/vouchers#expiry).)
+
+The argument is inserted as text and is never read as one of these placeholders: an
+argument of `%random:9-9:k%` stays that text, so it cannot set a named roll another
+line uses, and an argument of `{arg}` is not expanded again. A whole-number argument
+can still set a random's bounds, as in `%random:1-%arg%%`. In `message`, `broadcast`,
+`title` and `actionbar` it shows as typed (see
+[above](#message-broadcast-title-actionbar)). Where it reaches a command, an item, an
+amount, a key, a Discord post or a MiniMessage tag's arguments, `/voucher redeem`
+accepts only one word; see [Code arguments](/docs/codes#arguments).
+
+A `%random:min-max%` whose range holds more whole numbers than a 64-bit number can
+count, such as `%random:-9223372036854775808-100%`, fails its reward with a message.
+In an `effect` duration the unit follows the placeholder: `%random:10-30%s`.
 
 The curly-brace forms (`{player}`, `{arg}`, `{random:min-max}`) are deprecated but
 still work; `/voucher reload` warns when a file uses them.
@@ -285,5 +498,6 @@ Each reward runs independently. If one reward fails (a command that errors, a
 provider item that is not installed, a missing economy), it is logged against its
 voucher or code and skipped, and the remaining rewards still run. A typo that can
 be caught earlier (an unknown reward type, a bad item material, a non-numeric
-currency amount) is reported by `/voucher reload` instead, before the voucher is
-ever used.
+currency amount, an unknown potion effect, a teleport to a name missing from
+`locations:`, an unquoted reward line) is reported by `/voucher reload` instead, before
+the voucher is ever used.

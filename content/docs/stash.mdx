@@ -27,20 +27,40 @@ rewards are waiting.
 Queues a voucher for a player, **online or offline** (anyone who has joined the server
 before). Behind `provouchers.stashgive`.
 
+### `/voucher bundle stash`
+
+```text
+/voucher bundle stash <player> <bundle> [amount]
+```
+
+Queues every voucher a [voucher bundle](/docs/bundles) lists, the same way, also behind
+`provouchers.stashgive`. Each voucher it lists becomes its own delivery.
+
 ### Overflow
 
 When a give does not fit a player's inventory it drops at their feet by default. Set
 `stash.overflow: stash` and the remainder is queued in their Stash instead, so a full
 inventory never costs a reward. This setting is read live, so `/voucher reload` applies
-a change without a restart.
+a change without a restart. A bundle give follows the same rule.
+
+A give, of a voucher or of a bundle, that cannot reach its player because they logged
+out or the server stopped first is queued in their Stash, or logged when the Stash is
+disabled.
 
 ### The API
 
 ```java
-vouchers.stash(playerUuid, "crate_key", 1);   // works for offline players
+vouchers.stash(playerUuid, "crate_key", 1);       // works for offline players
+vouchers.stashBundle(playerUuid, "starter", 1);   // every voucher of a bundle
 ```
 
 See [Developers](/docs/developers) for obtaining the `VoucherService`.
+
+## Showing the count
+
+`%provouchers_stash%` (PlaceholderAPI) or `<provouchers_stash>` (MiniPlaceholders) shows
+how many cards are waiting in a player's Stash, for a scoreboard or a tab list. See
+[Placeholders](/docs/placeholders).
 
 ## Claim rules
 
@@ -78,9 +98,10 @@ stash:
   overflow: drop             # when a give does not fit: drop the items, or stash them
 ```
 
-Changing these needs a restart.
+Changing these needs a restart, except `title`, `rows` and `overflow`, which
+`/voucher reload` applies.
 
 | Permission | Default | Grants |
 | --- | --- | --- |
 | `provouchers.stash` | everyone | Open `/stash` |
-| `provouchers.stashgive` | op | Queue a voucher for any player |
+| `provouchers.stashgive` | op | Queue a voucher or a voucher bundle for any player |

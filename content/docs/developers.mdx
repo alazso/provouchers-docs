@@ -20,7 +20,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("so.alaz.provouchers:provouchers-api:1.0.0")
+    compileOnly("so.alaz.provouchers:provouchers-api:1.7.0")
 }
 ```
 
@@ -33,7 +33,7 @@ dependencies {
 <dependency>
   <groupId>so.alaz.provouchers</groupId>
   <artifactId>provouchers-api</artifactId>
-  <version>1.0.0</version>
+  <version>1.7.0</version>
   <scope>provided</scope>
 </dependency>
 ```
@@ -69,13 +69,27 @@ if (vouchers != null) {
 | `getVoucher(id)` | `Optional<Voucher>` |
 | `voucherIds()` | `List<String>` |
 | `getCode(input)` | `Optional<VoucherCode>` |
-| `voucherCount()` / `codeCount()` | `int` |
+| `voucherCount()` / `codeCount()` | `int` (`codeCount()` counts every code of a `codes:` list) |
 | `give(player, voucherId, amount)` | `boolean` (false if the id is unknown) |
 | `stash(playerUuid, voucherId, amount)` | `boolean` (queue a virtual voucher in the player's [Stash](/docs/stash); works offline) |
+| `bundleIds()` | `List<String>` (the loaded [voucher bundle](/docs/bundles) ids, sorted; since 1.7.0) |
+| `giveBundle(player, bundleId, times)` | `boolean` (give a bundle `times` over in one delivery, as `/voucher bundle give` does; since 1.7.0) |
+| `stashBundle(playerUuid, bundleId, times)` | `boolean` (queue a bundle `times` over in the player's Stash; works offline; since 1.7.0) |
+
+The bundle methods need `provouchers-api` 1.7.0 or later to compile against, and
+ProVouchers 1.7.0 or later on the server. `giveBundle` and `stashBundle` give or stash
+a bundle only whole. They return `false`, giving nothing, when `times` is below 1, no
+enabled bundle with that id is loaded, or the bundle lists a voucher that is not loaded
+or would give more than 2304 copies of one voucher. `stashBundle` also returns `false`
+for a `null` player. What `giveBundle` gives that does not fit the inventory follows
+the server's `stash.overflow` setting.
 
 `Voucher` and `VoucherCode` are read-only views (id, display name, lore, flags,
 cooldown, expiry, use limits). They are implemented by ProVouchers and must not be
-implemented by consumers.
+implemented by consumers. `VoucherCode.hasArgument()` is `true` when
+`/voucher redeem` needs an argument after the code, and `false` when it refuses one.
+`Voucher.hasArgument()` reads the voucher's `has-argument` setting, which has no effect
+on a voucher: a stashed voucher's `%arg%` comes from `/voucher stashgive`.
 
 ## Events
 
@@ -119,6 +133,10 @@ which is not dupe-tracked.
 | `VoucherRedeemEvent` | no | after an item voucher is redeemed |
 | `VoucherCodePreRedeemEvent` | yes | before a code is redeemed |
 | `VoucherCodeRedeemEvent` | no | after a code is redeemed |
+
+The code events carry the typed argument as `getArgument()`, with surrounding spaces
+removed, or `null` when none was typed. A redeem refused for its argument (see
+[Arguments](/docs/codes#arguments)) fires neither code event.
 
 <Callout type="warn">
 These events fire on the redeeming player's region thread, not necessarily the
@@ -197,6 +215,7 @@ ProVouchers is mandatory and you would rather fail fast.
 
 ## Stability
 
-The API is annotated with `@ApiStatus.AvailableSince("0.4.0")`, and the read-only
-types are `@ApiStatus.NonExtendable`. As of the `1.0.0` release the API surface is
-stable; changes follow semantic versioning.
+The API is annotated with `@ApiStatus.AvailableSince("0.4.0")`, methods added later
+carry the version that added them (`stash` since `1.4.0`, the bundle methods since
+`1.7.0`), and the read-only types are `@ApiStatus.NonExtendable`. As of the `1.0.0`
+release the API surface is stable; changes follow semantic versioning.

@@ -44,7 +44,14 @@ locale:
 
 Any key you leave out of a translation falls back to English, so a partial translation
 never shows a blank line. Editing or adding a `lang/<code>.yml` is picked up by
-`/voucher reload`; changing the `locale` settings needs a restart.
+`/voucher reload`; changing the `locale` settings needs a restart. A language file that is
+not valid YAML is reported at startup and by `/voucher reload` with its line and column,
+and a reload keeps the messages that language had until the file is fixed.
+
+An update never overwrites a language file already in `lang/`, so a key the update adds
+shows in English, from the English file inside the plugin, until your file has it. To
+take the updated bundled translation instead, move your copy out of `lang/` and
+restart: a missing bundled file is written again on startup.
 
 ## Per-voucher messages
 

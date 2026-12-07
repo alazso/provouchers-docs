@@ -103,6 +103,12 @@ you reference, and they render automatically.
 **MiniPlaceholders** is also supported, for component-based, MiniMessage-native
 placeholders. It resolves in the same text alongside PlaceholderAPI.
 
+The other way round, ProVouchers registers placeholders of its own with both, so a
+scoreboard, tab list, hologram or menu can show a player's cooldown, uses and uses left
+on a voucher, the uses left server-wide, and the cards waiting in their Stash:
+`%provouchers_cooldown_daily%` with PlaceholderAPI, `<provouchers_cooldown:daily>` with
+MiniPlaceholders. See [Placeholders](/docs/placeholders).
+
 ## Regions and claims
 
 Used by the [`region` condition](/docs/conditions#region-worldguard-and-claim-plugins).
@@ -133,7 +139,13 @@ rewards:
   - "command: crates give %player% vote 1"     # crate plugins
   - "command: ae givebook %player% Protection 5 100"   # enchant plugins
   - "command: kit give %player% starter"        # kits
+  - "command: warp arena %player%"              # warps
 ```
+
+ProVouchers has no warp or random teleport reward of its own: a `warp:` line fails
+`/voucher reload` and names the command form instead. Use the command of your warp or
+RTP plugin that moves a named player, or a [`teleport` reward](/docs/rewards#teleport)
+for a fixed place.
 
 This is intentional. Native integration is added only where commands are fragile or
 lossy. If `/command %player% ...` does the job cleanly, a command reward is the
@@ -147,6 +159,7 @@ right tool.
 | Permissions (condition) | Bukkit | Works now |
 | Ranks (condition) | LuckPerms | Works now |
 | Placeholders | PlaceholderAPI, MiniPlaceholders | Works now |
+| ProVouchers' own placeholders | PlaceholderAPI, MiniPlaceholders | Works now |
 | Custom items | ItemsAdder, Oraxen, Nexo | Works now |
 | Regions (condition) | WorldGuard | Works now |
 | Editing `config.yml` in a browser | ComfiConf | Works now |

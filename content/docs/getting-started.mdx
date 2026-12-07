@@ -22,12 +22,15 @@ plugins/ProVouchers/
 ├── config.yml            # storage, anti-dupe, and metrics settings
 ├── vouchers/
 │   └── example.yml       # one voucher per file
-└── codes/
-    └── example.yml       # one code per file
+├── codes/
+│   └── example.yml       # one code, or a list of codes, per file
+└── bundles/
+    └── example.yml       # one voucher bundle per file
 ```
 
-Every `vouchers/*.yml` file is one voucher; every `codes/*.yml` file is one code.
-The file name (without `.yml`) is the default id.
+Every `vouchers/*.yml` file is one voucher; every `codes/*.yml` file is one code, or
+many codes listed under `codes:`; every `bundles/*.yml` file is one
+[voucher bundle](/docs/bundles). The file name (without `.yml`) is the default id.
 
 ## 3. Create a voucher
 
@@ -95,3 +98,4 @@ Reload, then any player runs:
   you will reference most.
 - [Items](/docs/items) covers custom textures and items from ItemsAdder, Oraxen,
   and Nexo.
+- [Voucher Bundles](/docs/bundles) gives several vouchers in one command.

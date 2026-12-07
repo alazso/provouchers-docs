@@ -13,15 +13,20 @@ remove names with [`command-aliases`](/docs/config#command-aliases) in `config.y
 | `/voucher give <id> [amount] [player]` | `provouchers.give` | admin | Give a voucher to yourself or another player. |
 | `/voucher giveall <id> [amount] [permission]` | `provouchers.giveall` | admin | Give a voucher to every online player. |
 | `/voucher stashgive <player> <id> [amount] [argument]` | `provouchers.stashgive` | admin | Queue a voucher in a player's [Stash](/docs/stash), online or offline. |
+| `/voucher bundle give <bundle> [amount] [player]` | `provouchers.give` | admin | Give a [voucher bundle](/docs/bundles) to yourself or another player. |
+| `/voucher bundle giveall <bundle> [amount] [permission]` | `provouchers.giveall` | admin | Give a voucher bundle to every online player. |
+| `/voucher bundle stash <player> <bundle> [amount]` | `provouchers.stashgive` | admin | Queue a voucher bundle in a player's Stash, online or offline. |
 | `/stash` | `provouchers.stash` | player | Open your [Stash](/docs/stash) of claimable virtual vouchers. |
-| `/voucher redeem <code> [arg]` | `provouchers.redeem` | player | Redeem a typeable code. |
-| `/voucher preview` | `provouchers.preview` | admin | Browse loaded vouchers in a GUI and give yourself a copy. |
-| `/voucher list` | `provouchers.list` | admin | List loaded vouchers and the code count. |
-| `/voucher reload [id]` | `provouchers.reload` | admin | Reload all voucher and code files, or just one by id, reporting per-file errors. |
+| `/voucher redeem <code> [argument]` | `provouchers.redeem` | player | Redeem a typeable code. |
+| `/voucher preview [id]` | `provouchers.preview` | admin | Browse loaded vouchers in a GUI and give yourself a copy, or open one voucher's info menu. |
+| `/voucher list` | `provouchers.list` | admin | List loaded vouchers, the code count and loaded bundles. |
+| `/voucher reload [id]` | `provouchers.reload` | admin | Reload all voucher, code and bundle files, or just one by id, reporting per-file errors. |
 | `/voucher resetuses <id> [player]` | `provouchers.resetuses` | admin | Clear the recorded use counters for a voucher or code, for one player or everyone. |
 | `/voucher import crazyvouchers` | `provouchers.import` | admin | Import CrazyVouchers configs as ProVouchers voucher files. |
 | `/voucher fromhand <id>` | `provouchers.fromhand` | admin | Capture the held item as a new voucher file, behind a confirm GUI. |
+| `/voucher gencodes <batch> <amount> [template]` | `provouchers.gencodes` | admin | Generate unique codes into a new code file. |
 | `/voucher doctor` | `provouchers.doctor` | admin | Print a diagnostic health report (storage, integrations, content, locale). |
+| `/voucher help` | none | any | List the commands the sender may use. `/voucher` alone does the same. |
 
 ### give
 
@@ -57,6 +62,25 @@ Queues a voucher in a player's [Stash](/docs/stash) instead of handing over an i
 The target may be online or any player who has joined the server before, so this is how
 you deliver a reward to someone who is offline. They claim it with `/stash`.
 
+The optional argument after the amount is the voucher's `%arg%` when its rewards run.
+It may contain spaces, and its first 255 characters are kept. It is the only way a
+voucher gets an argument.
+
+### bundle
+
+```text
+/voucher bundle give starter              # to yourself
+/voucher bundle give starter 2 Steve      # the whole bundle twice, to Steve
+/voucher bundle giveall starter 1 group.vip
+/voucher bundle stash Steve starter
+```
+
+Gives every voucher a [voucher bundle](/docs/bundles) lists, like `give`, `giveall` and
+`stashgive` do for one voucher, and uses their permissions. The amount is copies of the
+whole bundle, from 1 to 2304. A bundle that is disabled, lists a voucher that is not
+loaded, or would give more than 2304 of one voucher is refused whole, and nothing is
+given.
+
 ### redeem
 
 ```text
@@ -65,17 +89,22 @@ you deliver a reward to someone who is offline. They claim it with `/stash`.
 ```
 
 Players use this for codes. The code must be typed exactly, honouring
-`case-sensitive` when the code sets it.
+`case-sensitive` when the code sets it. A code with `has-argument: true` needs an
+argument after it, and any other code refuses one; see
+[Arguments](/docs/codes#arguments).
 
 ### preview
 
 ```text
-/voucher preview
+/voucher preview [id]
 ```
 
 Opens a paginated GUI listing every loaded voucher. Right-click a voucher to give
 yourself a copy, or left-click it for a per-voucher info menu. Handy for checking
 how a voucher's item, name, and lore actually render before handing it out.
+
+With an id, it opens that voucher's info menu directly, and the id tab-completes from the
+loaded vouchers. Going back from that menu opens the full browser.
 
 ### reload
 
@@ -84,15 +113,17 @@ how a voucher's item, name, and lore actually render before handing it out.
 /voucher reload <id>     # one file
 ```
 
-Reloads every file in `vouchers/` and `codes/`. If a file has a mistake (an unknown
-reward type, a bad material, an invalid expiry, a malformed condition), the reload
-reports it with the file name and the reason, and keeps loading the rest.
+Reloads every file in `vouchers/`, `codes/` and `bundles/`. If a file has a mistake
+(an unknown reward type, a bad material, an invalid expiry, a malformed condition), the
+reload reports it with the file name and the reason, and keeps loading the rest.
 
-Pass an `id` to reload only the `vouchers/<id>.yml` and/or `codes/<id>.yml` file by
-that name, leaving every other loaded entry in place. This is handy for quick edits
-on a busy server. The id tab-completes from the loaded vouchers. A file that now
+Pass an `id` to reload only the `vouchers/<id>.yml`, `codes/<id>.yml` and
+`bundles/<id>.yml` files by that name, leaving every other loaded entry in place. This
+is handy for quick edits on a busy server. The id matches the file name ignoring case,
+and tab-completes from the loaded vouchers, code files and bundles. A file that now
 fails to parse keeps its previously loaded version, so a typo never drops a working
-voucher.
+voucher. A code file that no longer lists a code drops that code, and a deleted code
+file drops all of its codes.
 
 ### import
 
@@ -134,6 +165,12 @@ Clears the persistent use counters behind `max-uses` and `uses-per-player` (and 
 code's use limits). Run it after reconfiguring a capped voucher, or to let a
 specific player redeem again.
 
+For a code, give the code itself as its file writes it, or the file name for a file that
+sets neither `code:` nor `codes:`. Each code of a
+[`codes:` list](/docs/codes#many-codes-in-one-file) keeps its own counters, so name one
+code at a time, such as `/voucher resetuses SPRING-7KQ2M9XAPF`: the file or batch name
+matches no code and clears nothing.
+
 ### fromhand
 
 ```text
@@ -145,6 +182,18 @@ rebuilt from its serialized form (exactly what the voucher will give, full
 fidelity), and confirming writes `vouchers/<id>.yml` and loads it immediately.
 Cancelling or closing the menu writes nothing.
 
+### gencodes
+
+```text
+/voucher gencodes <batch> <amount> [template]
+/voucher gencodes spring 500 spring_template
+```
+
+Makes `<amount>` random codes, from 1 to 10,000, into the new code file
+`codes/<batch>.yml`, copying the settings of the template code file when one is named,
+and writes every code to a text file in `exports/`. See
+[Generating codes](/docs/codes#generating-codes).
+
 ### doctor
 
 ```text
@@ -152,10 +201,13 @@ Cancelling or closing the menu writes nothing.
 ```
 
 Prints a quick health report: plugin version and server flavor, the storage backend
-and whether the pool is connected, how many vouchers and codes are loaded, which
-integrations were detected (economy, permissions, item providers, regions), the
-active locale and loaded languages, and whether metrics are on. Use it to confirm a
-fresh install or to diagnose a misconfiguration.
+(with its [`ssl-mode`](/docs/storage#encryption) on MySQL, MariaDB and PostgreSQL) and
+whether the pool is connected, how many vouchers, codes, code files and bundles are
+loaded, which integrations were detected (economy, permissions, item providers,
+regions), the active locale and loaded languages, whether metrics are on, the
+[ComfiConf](/docs/comficonf) state, and whether PlaceholderAPI and MiniPlaceholders took
+ProVouchers' [placeholders](/docs/placeholders). Use it to confirm a fresh install or to
+diagnose a misconfiguration.
 
 ## Bypass and utility permissions
 
@@ -186,3 +238,6 @@ auto-created.
 Holding a voucher and right-clicking redeems it (main or off hand). The item is
 validated, checked for duplication, consumed, and the rewards are granted. Placing
 a voucher into an item frame is blocked, to keep it tied to its anti-dupe stamp.
+Right-clicking a mob, armor stand or other non-player entity with a voucher in hand is
+cancelled while [`redeem.block-entity-use`](/docs/config#redeem) is on, its default, so
+the game cannot spend or take the voucher. Other players are never affected.

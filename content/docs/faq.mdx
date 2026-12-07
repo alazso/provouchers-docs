@@ -19,8 +19,19 @@ before 1.0.0 required the Strata library plugin; that requirement is gone.
 
 ### It says it disabled on startup. Why?
 
-A clean disable means the server is not on Java 25 / Paper 26.1+. The console
-line says exactly that.
+ProVouchers stays disabled, and the console line says which, when:
+
+- the server is not on Java 25 / Paper 26.1+;
+- `config.yml` cannot be read or is not valid YAML (the line names the problem and
+  where it is);
+- `storage.backend` is not `sqlite`, `mysql`, `mariadb` or `postgres`;
+- `storage.ssl-mode` is not `disable`, `prefer`, `trust` or `verify-full`, with a
+  `mysql`, `mariadb` or `postgres` backend;
+- `storage.host` or `storage.database` holds anything besides a host or a database
+  name, such as added connection options, with a `mysql`, `mariadb` or `postgres`
+  backend.
+
+Fix the named setting and restart. See [Storage](/docs/storage).
 
 ### Does it work on Folia?
 
@@ -42,19 +53,24 @@ server software bundles an updated JOML. To silence it, add
 ### Where do I configure a voucher?
 
 In `plugins/ProVouchers/vouchers/<name>.yml`, one voucher per file. Codes live in
-`plugins/ProVouchers/codes/`. Server-wide settings (database, anti-dupe, metrics)
+`plugins/ProVouchers/codes/`, and [voucher bundles](/docs/bundles) in
+`plugins/ProVouchers/bundles/`. Server-wide settings (database, anti-dupe, metrics)
 live in `plugins/ProVouchers/config.yml`. See [Core Concepts](/docs/concepts).
 
 ### How do I apply changes without restarting?
 
-Run `/voucher reload`. It reloads every voucher and code file and reports mistakes
-per file. Changes to `config.yml` (storage, metrics) need a server restart.
+Run `/voucher reload`. It reloads every voucher, code and bundle file and reports
+mistakes per file. Changes to `config.yml` (storage, metrics) need a server restart.
 
 ### `/voucher reload` printed an error. How do I read it?
 
 The format is `file.yml: <where> <reason>`, for example
 `crate_key.yml: voucher 'crate_key': item.material unknown material 'DIMAOND'`. Fix
 the named key and reload again. The other files still load while one is broken.
+
+A file YAML cannot read at all is reported as `<file> is not valid YAML: <problem>`,
+with the line and column where YAML gives them, and is not loaded. A common cause is a
+tab used for indentation or a missing closing quote.
 
 ### Can I use `&` colour codes?
 
@@ -73,6 +89,18 @@ conditions:
 
 Each condition type has its own key (`world` uses `worlds`, `exp` uses `level`).
 See [Conditions](/docs/conditions).
+
+### `/voucher reload` says a reward is not in quotes.
+
+A reward line written without quotes, such as `- heal: full`, is read by YAML as a
+mapping instead of text. Put the whole line in quotes, exactly as written:
+
+```yaml
+rewards:
+  - "heal: full"
+```
+
+See [Rewards](/docs/rewards).
 
 ## Items and textures
 
@@ -131,6 +159,32 @@ rewards:
   - "item: DIAMOND 1"
 ```
 
+### My heal reward did nothing.
+
+`heal` adds nothing to a player who is dead or already at full health. It also fires a
+regain-health event, so a combat, arena or similar plugin can cancel it, and the player
+then gains nothing. See [heal and feed](/docs/rewards#heal-and-feed).
+
+### How do I teleport a player to a warp, or to a random place?
+
+A [`teleport` reward](/docs/rewards#teleport) moves the player to fixed coordinates, a
+world spawn, or a place named under `locations:`. For a warp or a random teleport, run
+the plugin's own command that moves a named player:
+
+```yaml
+rewards:
+  - "command: warp arena %player%"
+```
+
+A `warp:` reward line is not a reward type, so `/voucher reload` fails it and names this
+command form instead.
+
+### How do I give several vouchers at once?
+
+List them in a [voucher bundle](/docs/bundles), then give it with
+`/voucher bundle give`, from a `bundle:` reward, or on first join with an `@` entry in
+`auto-give.first-join`.
+
 ### How do I give a different reward each time?
 
 Use `random-rewards` with weighted sets; one is chosen per redeem. See
@@ -175,6 +229,25 @@ again in a moment. If it keeps happening, check the console for storage errors (
 Set `max-uses` on the code. Set `uses-per-player` for a per-player cap. Both survive
 restarts. See [Code Reference](/docs/codes#use-limits).
 
+### How do I hand out unique one-time codes for a giveaway?
+
+Write a template code file with `codes: []`, `max-uses: 1` and the rewards, load it with
+`/voucher reload <template>`, then run `/voucher gencodes <batch> <amount> <template>`.
+It makes the codes into `codes/<batch>.yml` and writes them, one per line, to a file in
+`exports/` to paste into a store or a giveaway. See [Generating codes](/docs/codes#generating-codes).
+
+### A player's code says it does not take an argument, or needs one.
+
+A code with `has-argument: true` needs a value after it (`/voucher redeem REFER Steve`),
+and any other code refuses one. Set `has-argument` to match how the code is meant to be
+typed. A refused redeem uses nothing up. See [Arguments](/docs/codes#arguments).
+
+### How do I show a cooldown or the uses left on a scoreboard?
+
+Use ProVouchers' own placeholders, such as `%provouchers_cooldown_daily%` or
+`%provouchers_uses_left_crate_key%`, with PlaceholderAPI or MiniPlaceholders. See
+[Placeholders](/docs/placeholders).
+
 ### How do I make a voucher only the recipient can redeem?
 
 Set `owner-only: true`. The recipient's identity is stamped when the voucher is
@@ -213,6 +286,8 @@ Yes, as a virtual voucher in their [Stash](/docs/stash). `/voucher give` and
 `/voucher stashgive <player> <id> [amount] [argument]` queues the voucher for any
 player who has joined the server before, online or not. They claim it from `/stash`
 next time they play. The API equivalent is `VoucherService.stash(uuid, id, amount)`.
+`/voucher bundle stash <player> <bundle> [amount]` does the same for a
+[voucher bundle](/docs/bundles).
 
 ### `/voucher give` from the console did nothing.
 
@@ -224,7 +299,7 @@ not.
 
 ### Can I import from CrazyVouchers?
 
-A migration command is planned but not yet available. For now, recreate vouchers as
-ProVouchers YAML files. The [Voucher Reference](/docs/vouchers) and
-[Rewards](/docs/rewards) pages map most CrazyVouchers concepts directly (rewards,
-conditions, cooldowns, codes).
+Yes. Run `/voucher import crazyvouchers`. It reads CrazyVouchers vouchers and codes, in
+the per-file layout and in the legacy `vouchers.yml` and `codes.yml`, and writes each as
+a ProVouchers file. Existing ids are never overwritten, and every key with no
+ProVouchers equivalent is listed in the report. See [import](/docs/commands#import).

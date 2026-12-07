@@ -112,6 +112,14 @@ conditions:
     deny: "<red>Finish the dragon quest first."
 ```
 
+<Callout type="warn">
+Do not gate a `papi` condition on ProVouchers' own use counts, such as
+`%provouchers_uses_left_<id>%`. Those counts are cached and can be 10 seconds old or much
+older, so the condition can let through a redeem the real limit refuses, or refuse one it allows.
+`max-uses` and `uses-per-player` enforce the limits exactly. See
+[Placeholders](/docs/placeholders#how-fresh-the-counts-are).
+</Callout>
+
 ### Survival-only, not in creative
 
 Restrict a reward to genuine survival play. The built-in gate already blocks creative

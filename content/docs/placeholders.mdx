@@ -1,0 +1,95 @@
+---
+title: Placeholders
+description: ProVouchers' own placeholders for scoreboards, tab lists, holograms and menus, through PlaceholderAPI and MiniPlaceholders.
+---
+
+ProVouchers provides placeholders that other plugins show: a player's cooldown on a
+voucher, their uses and the uses left, the uses left server-wide, and the cards waiting
+in their Stash. They are registered with **PlaceholderAPI** and with
+**MiniPlaceholders**, each when it is installed, so scoreboards, tab lists, holograms
+and menus can display them.
+
+These are different from the placeholders ProVouchers fills inside its own voucher
+text and rewards (`%player%`, `%arg%`, `%random%`); for those, see
+[Text and Placeholders](/docs/text).
+
+## The placeholders
+
+`<id>` is a voucher id, in any letter case.
+
+| PlaceholderAPI | MiniPlaceholders | Shows |
+| --- | --- | --- |
+| `%provouchers_cooldown_<id>%` | `<provouchers_cooldown:<id>>` | The time left on the player's cooldown for the voucher, such as `2h 14m`, or `Ready`. |
+| `%provouchers_cooldown_seconds_<id>%` | `<provouchers_cooldown_seconds:<id>>` | The whole seconds left on that cooldown, `0` when there is none. |
+| `%provouchers_uses_<id>%` | `<provouchers_uses:<id>>` | The player's recorded uses of the voucher. |
+| `%provouchers_uses_left_<id>%` | `<provouchers_uses_left:<id>>` | The uses the player has left under `uses-per-player`, or `Unlimited`. |
+| `%provouchers_total_<id>%` | `<provouchers_total:<id>>` | The uses of the voucher by all players. |
+| `%provouchers_total_left_<id>%` | `<provouchers_total_left:<id>>` | The uses left under `max-uses`, or `Unlimited`. |
+| `%provouchers_stash%` | `<provouchers_stash>` | The cards waiting in the player's [Stash](/docs/stash). |
+
+```text title="A scoreboard, with PlaceholderAPI"
+Daily reward: %provouchers_cooldown_daily%
+Crate keys left: %provouchers_uses_left_crate_key%
+Rewards waiting: %provouchers_stash%
+```
+
+A cooldown shows at most two units, the largest first, such as `3d 4h`, `2h 14m` or
+`45s`. `Ready` and `Unlimited` are the `placeholder.ready` and `placeholder.unlimited`
+keys in the [language files](/docs/localization), in the player's language, or in the
+default language for `total_left_<id>` and for a player who is offline. MiniPlaceholders
+inserts every value as plain text.
+
+## What each one needs
+
+- **`uses_<id>` and `total_<id>`** exist only for a voucher with a use limit
+  (`max-uses` or `uses-per-player`), since only those uses are recorded. For any other
+  voucher they give no value.
+- **`cooldown_<id>` and `cooldown_seconds_<id>`** need the player online. The use
+  counts and `stash` also work for offline players in PlaceholderAPI. `total_<id>` and
+  `total_left_<id>` need no player at all.
+- **`stash`** exists only while the Stash is enabled.
+- **Codes** have no placeholders.
+
+An unknown voucher id gives no value: PlaceholderAPI leaves the placeholder as written,
+and MiniPlaceholders leaves the tag unresolved, so a typo shows as raw text. A count
+that is still loading, storage that is not ready yet, and a player whose cooldowns are
+still loading after they joined give an empty text.
+
+## How fresh the counts are
+
+The use counts and the Stash count are read from storage in the background, so asking
+for one never waits on the database. A count is read again when it is asked for and its
+last read is 10 seconds old or more; until that read finishes, the last value read is
+shown. A scoreboard that refreshes often therefore lags a redeem by about 10 seconds,
+while a menu or hologram opened rarely can show an older count the first time it opens.
+Cooldowns are kept in memory and are always current.
+
+<Callout type="warn">
+Do not gate a [`papi` condition](/docs/conditions#placeholderapi-comparison) on these
+counts. A count is the last one read: about 10 seconds old when it is asked for often,
+and much older the first time it is asked for after a pause, so a condition on it lets a
+redeem through that the real limit refuses, or the other way around. `max-uses` and
+`uses-per-player` already enforce the limits exactly.
+</Callout>
+
+## Ids that start with left_ or seconds_
+
+In PlaceholderAPI the longest matching name is tried first, so
+`%provouchers_uses_left_bonus%` means `uses_left` of the voucher `bonus` when that has a
+value, and otherwise `uses` of the voucher `left_bonus`. A voucher whose id starts with
+`left_` or `seconds_` works with every name, unless a voucher named after the rest of its
+id also exists: with both `left_bonus` and `bonus` loaded, `%provouchers_uses_left_bonus%`
+reads `bonus`. MiniPlaceholders has no such overlap, since the id is the tag's argument:
+`<provouchers_uses:left_bonus>`.
+
+## Turning them off
+
+```yaml title="config.yml"
+placeholders:
+  enabled: false
+```
+
+`placeholders.enabled: false` registers no placeholders with either plugin. Changing it
+needs a restart. `/voucher doctor` shows on its `Placeholders` line whether each of
+PlaceholderAPI and MiniPlaceholders took the placeholders, for example
+`PlaceholderAPI on, MiniPlaceholders not installed`.

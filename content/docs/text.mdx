@@ -81,9 +81,18 @@ ProVouchers also substitutes a few [placeholders](/docs/rewards#placeholders) (`
 `%arg%`, `%random:min-max%`, and the named `%random:min-max:name%`) before MiniMessage.
 These are always available, even without PlaceholderAPI, and resolve everywhere text is
 rendered, including a voucher's display name and lore, not only rewards and messages.
-`%arg%` only has a value when redeeming a code with an argument, so it is blank in
-voucher names and lore. A voucher's display name and lore also accept `%expiry%`, which
-renders its expiry as `in 30d`, `on 2026-12-31`, or `never`.
+`%arg%` only has a value in rewards: the argument typed after a code with
+`has-argument: true`, or the one given to `/voucher stashgive`. It is never read as
+another ProVouchers placeholder, and it is blank in voucher names and lore. In
+`message`, `broadcast`, `title` and `actionbar` text it shows exactly as typed, but
+inside a MiniMessage tag's arguments, such as the command of a `<click>`, it is
+inserted as written (see [Rewards](/docs/rewards#message-broadcast-title-actionbar)).
+See [Code arguments](/docs/codes#arguments). A voucher's display name and lore
+also accept `%expiry%`, which renders its expiry as `in 30d`, `on 2026-12-31`, or
+`never`.
+
+ProVouchers also provides placeholders of its own to other plugins, such as a player's
+cooldown or uses left for a scoreboard; see [Placeholders](/docs/placeholders).
 
 The older curly-brace forms (`{player}`, `{arg}`, `{random:min-max}`) still work but
 are deprecated; `/voucher reload` warns when a voucher or code file uses them.

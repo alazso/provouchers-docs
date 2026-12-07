@@ -30,15 +30,26 @@ plugins/ProVouchers/
 ├── vouchers/           # one voucher per .yml file
 │   ├── crate_key.yml
 │   └── rank_token.yml
-└── codes/              # one code per .yml file
-    └── launch_gift.yml
+├── codes/              # one code, or a codes: list, per .yml file
+│   └── launch_gift.yml
+├── bundles/            # one voucher bundle per .yml file
+│   └── starter.yml
+└── exports/            # code lists written by /voucher gencodes
 ```
 
 - **Server-wide settings** (which database, anti-dupe behaviour, metrics) live in
   `config.yml`.
 - **Each voucher and code** is its own file. The file name without `.yml` is the
   default `id`/`code`, but you can override it with the `id:` or `code:` key inside
-  the file.
+  the file. A code file can instead list many codes under `codes:` (see
+  [Code Reference](/docs/codes#many-codes-in-one-file)).
+- **Each [voucher bundle](/docs/bundles)**, a named list of vouchers given together,
+  is its own file in `bundles/`, and the file name is its id.
+- Files load sorted by name, every uppercase letter before every lowercase one, so when
+  two files define the same voucher id or code, the file whose name sorts last wins
+  (`a.yml` over `B.yml`) after a full `/voucher reload` or a restart. `/voucher reload <id>`
+  lets the file it reloads win until the next full reload. A file whose name starts with
+  a dot, such as the `._name.yml` files macOS writes beside copied files, is not loaded.
 - After editing any file, run `/voucher reload`. There is no need to restart.
 
 ## Anatomy of a voucher file
@@ -67,17 +78,20 @@ these steps in order and stops at the first failure:
 2. **Is it redeemable?** `unredeemable: true` vouchers are display-only.
 3. **Owner check** (vouchers only): `owner-only` vouchers reject other players.
 4. **Expiry check**: expired vouchers and codes are rejected.
-5. **Game mode gate**: creative and spectator are blocked by default.
-6. **Cooldown check**: per-player, per-voucher. Right after a player joins, a
+5. **Argument check** (codes only): a code with `has-argument: true` needs an
+   argument, and any other code refuses one (see
+   [Arguments](/docs/codes#arguments)).
+6. **Game mode gate**: creative and spectator are blocked by default.
+7. **Cooldown check**: per-player, per-voucher. Right after a player joins, a
    voucher with a cooldown waits until their stored cooldowns have loaded.
-7. **Conditions**: every condition must pass; the first failure shows its message.
-8. **Anti-dupe / use limits** (checked off the main thread): a duplicate voucher
+8. **Conditions**: every condition must pass; the first failure shows its message.
+9. **Anti-dupe / use limits** (checked off the main thread): a duplicate voucher
    item or an exhausted limit is rejected. A use is reserved in the database here,
    so players redeeming at the same moment cannot exceed a limit.
-9. **Rewards run**: the voucher item is taken from the inventory, then always-run
-   rewards plus one weighted random set run, each reward executed independently.
+10. **Rewards run**: the voucher item is taken from the inventory, then always-run
+    rewards plus one weighted random set run, each reward executed independently.
 
-Steps 1 to 7 are instant and on the player's thread. Step 8 touches the database,
+Steps 1 to 8 are instant and on the player's thread. Step 9 touches the database,
 so it runs asynchronously, then control returns to the player to grant rewards.
 This keeps the server (and Folia regions) responsive. If the player logs out, or
 moves the voucher out of their inventory, before the rewards run, nothing is used
