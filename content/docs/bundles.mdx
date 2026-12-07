@@ -1,0 +1,103 @@
+---
+title: Voucher Bundles
+description: Give a named set of vouchers in one command, from a reward, or on first join.
+---
+
+A voucher bundle is a named list of vouchers given together. One
+`plugins/ProVouchers/bundles/<id>.yml` file is one bundle, and the file name is its id,
+matched ignoring case. A voucher bundle is not the vanilla bundle item, and it is not a
+kit of loose items: it holds vouchers only, so every voucher in it follows the overflow
+and Stash rules of a normal `/voucher give`.
+
+## A bundle file
+
+```yaml title="bundles/starter.yml"
+display-name: "<gold>Starter Pack"   # optional; shown in command replies instead of the id
+# enabled: true                      # set false to keep the bundle loaded but not givable
+vouchers:
+  - welcome_crate                    # 1 copy
+  - crate_key 3                      # 3 copies
+```
+
+| Key | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `vouchers` | list | required | The vouchers, in the order they are given. Each entry is a voucher id, or an id and an amount from 1 to 2304. |
+| `display-name` | MiniMessage | the id | The name command replies show, as plain text. |
+| `enabled` | boolean | `true` | Set `false` to keep the bundle loaded but refuse to give it. |
+
+Entries that name the same voucher add up, to at most 2304. Each entry must be text:
+quote an id that YAML would read as a number or as yes or no, such as `"010"`, and write
+the amount after a space, not a colon (`crate_key 3`, not `crate_key: 3`). A missing or
+empty list, an entry that is not text, or an amount outside 1 to 2304 fails the file at
+`/voucher reload`. A voucher the bundle lists that is not loaded is named by
+`/voucher reload` without stopping the file from loading.
+
+A commented `bundles/example.yml` is saved when missing. `/voucher reload` loads the
+bundles after the vouchers and codes, and `/voucher reload <id>` reloads one bundle file.
+`/voucher list` lists the bundles, and `/voucher doctor` counts them.
+
+## Giving a bundle
+
+```text
+/voucher bundle give <bundle> [amount] [player]
+/voucher bundle giveall <bundle> [amount] [permission]
+/voucher bundle stash <player> <bundle> [amount]
+```
+
+| Command | Permission | What it does |
+| --- | --- | --- |
+| `/voucher bundle give` | `provouchers.give` | Gives the bundle to yourself or to a player. From the console, name a player. |
+| `/voucher bundle giveall` | `provouchers.giveall` | Gives the bundle to every online player, or only to those holding the permission. |
+| `/voucher bundle stash` | `provouchers.stashgive` | Queues the bundle in a player's [Stash](/docs/stash), online or offline. |
+
+`[amount]` is copies of the whole bundle: `/voucher bundle give starter 2 Steve` gives
+Steve each voucher `starter` lists at twice its amount. Bundle ids tab-complete. The
+player of `bundle stash` is found as `/voucher stashgive` finds one: an online player,
+or one who has joined the server before.
+
+A give puts the vouchers into the inventory in the order the file lists them, in one
+delivery. What does not fit follows [`stash.overflow`](/docs/config#stash), as with
+`/voucher give`: it drops at the player's feet, or goes to their Stash. A give that
+cannot reach the player, because they logged out or the server stopped first, goes to
+their Stash whole, or is logged when the Stash is disabled.
+
+The commands refuse a bundle whole, giving nothing, when it is disabled, when it lists
+a voucher that is not loaded, or when it would give more than 2304 of one voucher at
+once (for example `crate_key 3` given 1000 times). A typo in a bundle therefore never
+hands out half of it. The replies are the `command.bundle.disabled`,
+`command.bundle.unknown-vouchers` and `command.bundle.too-many` language keys.
+
+## Rewards and first join
+
+A [`bundle:` reward](/docs/rewards#voucher-and-bundle) gives a bundle when a voucher or
+code is redeemed, and [`auto-give.first-join`](/docs/config#auto-give) takes a bundle
+as `@` and its id:
+
+```yaml
+rewards:
+  - "bundle: starter 2"
+```
+
+```yaml title="config.yml"
+auto-give:
+  first-join:
+    - welcome_crate
+    - "@starter"     # quoted, since a plain YAML value cannot start with @
+```
+
+No admin is there to fix a typo at that moment, so these give what they can: each
+voucher the bundle lists that is loaded and comes to at most 2304 at once. The vouchers
+left out are logged. An unknown or disabled bundle gives nothing and is logged.
+
+<Callout type="warn">
+A voucher whose rewards give a bundle that lists that same voucher hands out more copies
+with every redeem. Bundles hold vouchers, never other bundles, and a give is not a
+redeem, so it never loops on its own, but the copies add up.
+</Callout>
+
+## From another plugin
+
+`VoucherService.bundleIds()`, `giveBundle(player, bundleId, times)` and
+`stashBundle(playerUuid, bundleId, times)` list, give and stash bundles. Like the
+commands, they give or stash a bundle only when it can be given whole, and return
+`false` otherwise. See [Developers](/docs/developers#the-voucherservice).

@@ -7,7 +7,8 @@ A full voucher with every common option shown, most of them commented out. Copy 
 into `plugins/ProVouchers/vouchers/` as `<name>.yml` (the file name becomes the
 voucher id), keep the lines you want, and run `/voucher reload`.
 
-The same file ships with the plugin as `vouchers/example.yml`.
+A longer version of this file, with more options and comments, ships with the plugin as
+`vouchers/example.yml`.
 
 ```yaml title="plugins/ProVouchers/vouchers/example.yml"
 # =============================================================================
@@ -18,7 +19,7 @@ The same file ships with the plugin as `vouchers/example.yml`.
 #  Text uses MiniMessage (<gold>, <gradient:#a:#b>, ...), with PlaceholderAPI and
 #  MiniPlaceholders when installed. Placeholders, usable in text and rewards:
 #    %player%              the redeemer's name
-#    %arg%                 argument from /voucher redeem (needs has-argument: true)
+#    %arg%                 the argument given to /voucher stashgive
 #    %random:1-5%          a random integer in the range
 # =============================================================================
 
@@ -50,7 +51,7 @@ stackable: true                   # false = anti-dupe: each copy tracked, never 
 # batch-open: false               # shift-right-click opens a whole stack (needs stackable, no cooldown)
 # unredeemable: false             # display only, cannot be redeemed
 # owner-only: false               # only the player it was given to may redeem
-# has-argument: false             # fills %arg% from /voucher redeem <code> <arg>
+# has-argument: false             # no effect on a voucher
 # expiry: "30d"                   # "30d" from give time, or a date like 2026-12-31; blank = never
 # two-step-authentication: false  # require a second confirmation click before redeeming
 # two-step-authentication-message: "{prefix}<yellow>Click again to confirm."   # optional custom prompt
@@ -69,6 +70,18 @@ conditions:
   # - { type: papi,       placeholder: "%player_level%", operator: ">=", value: "30" }
   # - { type: playerstat, statistic: MINE_BLOCK, material: DIAMOND_ORE, operator: ">=", value: 100 }
 
+# ---- Locations: places for "teleport: @<name>" rewards ------------------------
+# "world x y z", optionally followed by yaw and pitch, or a section with world,
+# x, y and z and an optional yaw and pitch. Without them the player keeps facing
+# the same way.
+# locations:
+#   arena: "world 100.5 64 -200.5 90 0"
+#   lobby:
+#     world: world
+#     x: 0.5
+#     y: 80
+#     z: 0.5
+
 # ---- Rewards: all of these run ----------------------------------------------
 rewards:
   - "message: <green>You redeemed the example voucher!"
@@ -80,6 +93,15 @@ rewards:
   # - "sound: minecraft:entity.player.levelup 1 1"    # key [volume] [pitch]
   # - "item: DIAMOND_SWORD 1"                          # vanilla or provider:id, optional amount
   # - "currency: give 250"                             # Vault; give|take, amount may be %random:..%
+  # - "xp: 30 levels"                                   # experience; amount [levels|points]
+  # - "heal: full"                                     # health: full, points (2 = one heart) or a percent such as 50%
+  # - "feed: 6 4"                                      # food: full, or food points [saturation points], up to 20
+  # - "effect: speed 2m 2"                             # potion effect [duration, default 30s, or infinite] [level, default 1]
+  # - "effect: night_vision infinite 1 hide-particles" # options: hide-particles, hide-icon, ambient
+  # - "repair: held"                                   # targets held (both hands), hand, offhand, armor, all; then full, points or a percent
+  # - "teleport: @arena"                               # moves the player on the next tick; or world x y z [yaw pitch], spawn, spawn <world>
+  # - "voucher: crate_key 3"                           # copies of a voucher, as /voucher give; overflow follows stash.overflow
+  # - "bundle: starter"                                # a voucher bundle from bundles/, optional copies such as starter 2
   # - "group: add vip 7d"                              # LuckPerms; add|remove, optional duration
   # - "permission: add essentials.fly"                 # LuckPerms; add|deny|remove|set <node> [true|false]
 

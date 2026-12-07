@@ -19,6 +19,8 @@ storage:
   database: provouchers
   username: provouchers
   password: ""
+  # Encryption of the connection: disable | prefer | trust | verify-full
+  ssl-mode: prefer
   pool-size: 10
 ```
 
@@ -31,6 +33,10 @@ storage:
 
 The JDBC drivers and connection pool are fetched by Paper's library loader on
 first start; you do not install anything yourself.
+
+The backend name is one of these four, in any letter case. Any other value keeps
+ProVouchers disabled, and the console names the value; when a `data.db` file exists,
+it also says to set `backend: sqlite` to keep using that file.
 
 ### SQLite (default)
 
@@ -49,8 +55,15 @@ storage:
   database: provouchers
   username: provouchers
   password: "a-strong-password"
+  ssl-mode: verify-full
   pool-size: 10
 ```
+
+`host` takes a host name, an IPv4 address, or an IPv6 address in brackets such as
+`[::1]`. `database` takes up to 64 letters, digits, underscores, dollar signs and
+hyphens. Connection options cannot be added to either, so `provouchers?useSSL=false`
+is refused: `ssl-mode` chooses the encryption. A value that breaks these rules keeps
+ProVouchers disabled, and the console says what to write instead.
 
 `pool-size` is the maximum number of pooled connections. The default of `10` is
 fine for most servers; raise it only if you run a large network with heavy
@@ -70,6 +83,40 @@ Stash entries in an older format, so limits can be exceeded and Stash deliveries
 can be miscounted.
 </Callout>
 
+## Encryption
+
+`ssl-mode` sets how the connection to a MySQL, MariaDB or PostgreSQL server is
+encrypted. SQLite ignores it.
+
+| `ssl-mode` | What it does |
+| --- | --- |
+| `disable` | Not encrypted. |
+| `prefer` (default) | Encrypted when the server offers TLS, without checking its certificate. On MariaDB the connection is not encrypted, since that driver has no such mode. |
+| `trust` | Always encrypted, without checking the certificate. Fails on a server without TLS. |
+| `verify-full` | Always encrypted, and the certificate and the host name are checked against Java's trust store, so `host` must be a name the certificate holds. |
+
+Each mode becomes the driver's own setting:
+
+| `ssl-mode` | MySQL (`sslMode`) | MariaDB (`sslMode`) | PostgreSQL (`sslmode`) |
+| --- | --- | --- | --- |
+| `disable` | `DISABLED` | `disable` | `disable` |
+| `prefer` | `PREFERRED` | `disable` | `prefer` |
+| `trust` | `REQUIRED` | `trust` | `require` |
+| `verify-full` | `VERIFY_IDENTITY` | `verify-full` | `verify-full` |
+
+- With `disable` and `prefer`, MySQL and MariaDB also allow public key retrieval, which a
+  MySQL 8 `caching_sha2_password` login needs on a connection without TLS.
+- On MariaDB, `verify-full` also accepts a certificate outside the trust store that a
+  MariaDB 11.4 or later server proves through the password login, and then checks no
+  host name. With an IP address as `host`, the certificate must list that address as a
+  subject alternative name.
+
+`verify-full` may also be written `verify_full`, in any letter case. A blank or missing
+`ssl-mode` means `prefer`. Any other value keeps ProVouchers disabled, with the reason in
+the console; YAML reads an unquoted `on`, `yes`, `true`, `off`, `no` or `false` as a
+true or false value, so write the mode's name instead. `ssl-mode` is read at startup,
+and `/voucher doctor` shows it on the `Storage` line, such as `mysql, ssl-mode prefer`.
+
 ## What is stored
 
 ProVouchers keeps a small, indexed schema (tables are prefixed `provouchers_`):
@@ -77,7 +124,7 @@ ProVouchers keeps a small, indexed schema (tables are prefixed `provouchers_`):
 | Table | Holds |
 | --- | --- |
 | `provouchers_used_vouchers` | One row per redeemed anti-dupe voucher item, keyed by its unique id. Powers anti-dupe. |
-| `provouchers_code_uses` | Per-player redemption counts for codes and use-limited vouchers. Powers `uses-per-player`. |
+| `provouchers_code_uses` | Per-player redemption counts for codes and use-limited vouchers, with each code of a [`codes:` list](/docs/codes#many-codes-in-one-file) counted on its own. Powers `uses-per-player`. |
 | `provouchers_use_totals` | The total redemption count of each code and use-limited voucher, kept in step with the per-player counts. Powers `max-uses`. |
 | `provouchers_cooldowns` | Per-player, per-voucher cooldown expiry. Survives restarts; loaded on join. |
 | `provouchers_stash` | One row per [Stash](/docs/stash) delivery: player, voucher id, amount, and optional expiry. Powers `/stash` and `stashgive`. |

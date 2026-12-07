@@ -81,6 +81,7 @@ vectors:
 | --- | --- | --- |
 | Game-mode gate | Creative and spectator cannot redeem | `provouchers.bypass.gamemode` |
 | Item frames | Placing a voucher in an item frame is blocked | (none) |
+| Entities | A held voucher cannot act on a mob, armor stand or other entity, so a name tag, lead, saddle, dye or breeding-food voucher is not spent and an armor stand cannot take one. Other players are never affected. | `redeem.block-entity-use: false` |
 | Crafting and stations | A voucher cannot be used as a crafting ingredient or placed into an anvil, grindstone, smithing table, loom, cartography table, stonecutter, or brewing stand, whether by clicking, dragging, shift-clicking, a number-key or offhand swap, or a bundle | (none) |
 | Inventory clones | A cloned anti-dupe item shares its id, so the copy resolves as a duplicate | (inherent) |
 

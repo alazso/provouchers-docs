@@ -36,6 +36,7 @@ that uses that service:
 | `plugins/faststats/config.properties` | `enabled=false` | Turns off FastStats. |
 | `plugins/faststats/config.properties` | `submitMetrics=false` | Turns off FastStats statistics only. |
 | `plugins/faststats/config.properties` | `submitErrors=false` | Turns off error reports only. |
+| `plugins/faststats/config.properties` | `submitAdditionalMetrics=false` | Leaves the chart values out of FastStats statistics and error reports, keeping only the server details. |
 
 ## What is collected
 
@@ -62,9 +63,11 @@ Read from the loaded configuration on each submission.
 | Chart | Meaning |
 | --- | --- |
 | `storage_backend` | Which database backend is in use (`sqlite`, `mysql`, `mariadb`, `postgres`). |
+| `storage_ssl_mode` | The [`storage.ssl-mode`](/docs/storage#encryption) the server started with (`disable`, `prefer`, `trust`, `verify-full`), or `none` on SQLite. |
 | `active_integrations` | Which optional integrations are installed (Vault, PlaceholderAPI, LuckPerms, WorldGuard, ItemsAdder, Oraxen, Nexo, Head Database, MiniPlaceholders). |
-| `loaded_vouchers` / `loaded_codes` | How many vouchers and codes are loaded. |
+| `loaded_vouchers` / `loaded_codes` | How many vouchers and codes are loaded. A code file counts once in `loaded_codes`, however many codes its `codes:` list holds. |
 | `voucher_count_bucket` / `code_count_bucket` | The same totals as a coarse range (`0`, `1-5`, `6-20`, `21-50`, `51-100`, `100+`). |
+| `loaded_bundles` | How many [voucher bundles](/docs/bundles) are loaded. |
 | `most_common_reward` | The most-used reward type across all configured vouchers and codes. |
 | `reward_types_used` | The distribution of reward types in your configuration. |
 | `condition_types_used` | Which condition types you gate redemptions behind. |
@@ -76,8 +79,13 @@ Read from the loaded configuration on each submission.
 | `uses_soulbound` | Whether any voucher is soulbound. |
 | `uses_two_step` | Whether any voucher asks for two-step confirmation. |
 | `uses_batch_open` | Whether any voucher can be opened as a stack. |
+| `uses_code_batches` | Whether any code file lists its codes under [`codes:`](/docs/codes#many-codes-in-one-file). |
 | `stash_overflow` | Whether a give that does not fit is dropped or stashed. |
 | `uses_stash_expiry` | Whether Stash entries are set to expire. |
+| `placeholder_backends` | Which of PlaceholderAPI and MiniPlaceholders took ProVouchers' [placeholders](/docs/placeholders). |
+
+Reward types are named by their type in lower case, such as `potion_effect` for an
+`effect` reward, whichever alias the line uses.
 
 ### Activity
 
@@ -95,6 +103,10 @@ anything about *who* redeemed *what*.
 | `stashed` | Entries added to the Stash. |
 | `stash_claims` | Entries claimed from the Stash. |
 | `stash_expired` | Entries that expired unclaimed. |
+| `codes_generated` | Codes made by `/voucher gencodes`. |
+| `bundle_gives` | Voucher bundles given or stashed, one per bundle per player, however many copies. |
+| `placeholder_requests` | Requests for ProVouchers' placeholders. |
+| `placeholders_requested` | Which placeholder names were asked for since the server started (`cooldown`, `cooldown_seconds`, `uses`, `uses_left`, `stash`, `total`, `total_left`), never the voucher ids in them. |
 
 ## Error reports
 
@@ -102,12 +114,41 @@ When ProVouchers hits an error, FastStats receives a report holding the error
 type, its message, its stack trace, and whether it was handled, along with the
 server details and chart values above. bStats receives no error reports.
 
+An error that escapes to the server is reported as unhandled. An error ProVouchers
+catches and recovers from, such as a database write that fails or an integration that
+throws, is logged in the console and also reported as handled, with a
+`source` naming where it was caught:
+
+| `source` | Where |
+| --- | --- |
+| `antidupe.check`, `antidupe.claim`, `antidupe.release` | Checking, recording and giving back the anti-dupe claim of a voucher item. |
+| `cooldown.persist`, `cooldown.load` | Saving and loading cooldowns. |
+| `redeem.reserve`, `redeem.release-uses`, `code.reserve` | Reserving and giving back a voucher's or a code's uses. |
+| `reward.<type>` | A reward that failed, such as `reward.currency`. A reward that fails because a value in it, as written or after its placeholders, is not valid or names nothing loaded, such as a voucher id that names no voucher, is only logged. |
+| `give.undelivered` | Settling a give whose player logged out before it arrived. |
+| `hook.<name>` | An integration: `headdatabase`, `itemsadder`, `luckperms`, `nexo`, `oraxen`, `vault`, `worldguard`, `placeholderapi` or `miniplaceholders`. |
+| `shutdown`, `shutdown.give`, `shutdown.give-back`, `shutdown.claim-retry`, `shutdown.stash-restore` | A step of stopping the plugin. |
+
+Reports of one kind from one source are sent as one error with a count. Two reports are
+of one kind when their exception types and stack traces match and their messages match
+once the filter below has run, so the same failure with a different address or number
+still merges. Each source sends at most 32 kinds for as long as the server runs, and a
+warning naming the source is logged when it reaches that. Nothing is sent while FastStats
+error reports are off. With `submitMetrics=false` alone, error reports still carry the
+server details and chart values; `submitAdditionalMetrics=false` leaves the chart values
+out of them.
+
 Before a report leaves the server, its messages are filtered to remove:
 
 - IP addresses, email addresses, and UUIDs
-- Bearer tokens, AWS keys, Discord webhook tokens, and API keys or secrets in URLs
-- Database URLs and SQL statements
-- Local usernames and Windows file paths
+- Host names, such as a database host in a connection error, and the user and host of a
+  MySQL or MariaDB account
+- Database user and database names as PostgreSQL, MySQL and MariaDB quote them in errors
+- Passwords, tokens and keys written as `password=`, `token:` and similar, bearer and basic
+  authorization values, AWS keys, GitHub, Slack and Stripe tokens, Discord webhook tokens,
+  and API keys or secrets in URLs
+- Database URLs, the user and password in any URL, and SQL statements
+- Local usernames and Windows and Unix file paths
 
 The filter matches patterns, so a message could still contain something it does
 not recognise, such as a player name or a voucher id.
@@ -124,14 +165,15 @@ not recognise, such as a player name or a voucher id.
   [privacy policy](https://faststats.dev/privacy).
 
 Each chart is defined once and reported to both services, and the single
-`metrics.enabled` switch governs both.
+`metrics.enabled` switch governs both. When the server stops, the last FastStats
+submission gets at most 5 seconds before shutdown continues without it.
 
 ## Checking it works
 
 Run `/voucher doctor`. Its `Metrics` line reports what each backend is doing:
 
 ```text
-Metrics: bStats on, FastStats bukkit 0.31.0 on (errors on)
+Metrics: bStats on, FastStats bukkit 0.33.0 on (errors on)
 ```
 
 | Reads | Meaning |

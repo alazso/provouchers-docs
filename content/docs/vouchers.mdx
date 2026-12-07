@@ -64,7 +64,7 @@ put in `display-name` and `lore`.
 | `enabled` | boolean | `true` | Set `false` to keep the voucher loaded but refuse every redeem with `redeem.disabled`. An admin on/off switch. |
 | `unredeemable` | boolean | `false` | A display-only item that cannot be redeemed (useful for showcases or collectibles). |
 | `owner-only` | boolean | `false` | Only the player it was given to may redeem it. The owner is stamped at give time. |
-| `has-argument` | boolean | `false` | Reserved for a future parametric form. Codes already accept an argument via `/voucher redeem <code> <arg>`. |
+| `has-argument` | boolean | `false` | No effect on a voucher. A voucher's `%arg%` comes from the argument given to [`/voucher stashgive`](/docs/commands#stashgive). Codes take an argument with [`has-argument: true`](/docs/codes#arguments). |
 | `stackable` | boolean | `true` | When `true`, items stack and are not dupe-tracked. Set `false` to stamp each item with a unique id for [anti-dupe](/docs/anti-dupe); those items will not stack. |
 | `batch-open` | boolean | `false` | Shift-right-click a stack to redeem every item at once. Requires a stackable voucher with no cooldown (a reload error is raised otherwise). |
 | `two-step-authentication` | boolean | `false` | Require a confirming second click before redeeming. See [Two-step confirmation](#two-step-confirmation). |
@@ -188,6 +188,30 @@ to an undefined name fails at `/voucher reload`. See
 [Rewards](/docs/rewards#discord) for payload templates and placeholder handling.
 Codes support the same `discord-webhooks:` map.
 
+## Locations
+
+Name places per file and teleport to them from a `teleport: @<name>` reward:
+
+```yaml
+locations:
+  arena: "world 100.5 64 -200.5 90 0"   # world x y z, then optional yaw and pitch
+  lobby:                                # or a section with the same values
+    world: world
+    x: 0.5
+    y: 80
+    z: 0.5
+rewards:
+  - "teleport: @arena"
+```
+
+Each place is `world x y z`, optionally followed by a yaw and a pitch, or a section with
+`world`, `x`, `y` and `z` and an optional `yaw` and `pitch`. Without them the player
+keeps facing the same way. The world is the name Bukkit gives it or its key, such as
+`minecraft:the_nether`, and is looked up when the teleport runs. The map takes no
+placeholders; put them in the teleport line instead. A reference to an undefined name
+fails at `/voucher reload`. See [Rewards](/docs/rewards#teleport) for every teleport
+form. Codes support the same `locations:` map.
+
 ## Cooldown
 
 ```yaml
@@ -196,7 +220,9 @@ cooldown: 86400   # seconds; 24 hours
 
 A per-player, per-voucher cooldown in seconds. `0` (the default) means no
 cooldown. `provouchers.bypass.cooldown` ignores it, and
-[cooldown tiers](/docs/config#cooldown-tiers) can shorten it per permission.
+[cooldown tiers](/docs/config#cooldown-tiers) can shorten it per permission. A value
+too large for the server clock, such as `9223372036854775807`, lasts as long as the
+clock can count.
 
 Cooldowns are persisted to the database and reloaded when a player joins, so they
 survive restarts. On a network sharing one database (see
@@ -267,4 +293,5 @@ These are shared with codes and have dedicated pages:
 /voucher giveall <id> [amount]
 ```
 
-See [Commands and Permissions](/docs/commands) for the full command tree.
+To give several vouchers together, list them in a [voucher bundle](/docs/bundles). See
+[Commands and Permissions](/docs/commands) for the full command tree.

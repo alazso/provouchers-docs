@@ -3,8 +3,9 @@ title: Code Reference
 description: Typeable redemption codes, with per-player and global use limits.
 ---
 
-A code is one `plugins/ProVouchers/codes/<id>.yml` file. Players redeem it by
-typing `/voucher redeem <code>`. Codes share the [Conditions](/docs/conditions) and
+A code is one `plugins/ProVouchers/codes/<id>.yml` file, or one entry in a file's
+[`codes:` list](#many-codes-in-one-file). Players redeem it by typing
+`/voucher redeem <code>`. Codes share the [Conditions](/docs/conditions) and
 [Rewards](/docs/rewards) systems with vouchers; this page covers the fields that
 are specific to codes.
 
@@ -32,7 +33,9 @@ effects:
 
 | Key | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `code` | string | file name | The literal text players type. |
+| `code` | string | file name | The literal text players type, at most 64 characters. |
+| `codes` | list | none | Many codes with this file's settings, instead of `code`. See [Many codes in one file](#many-codes-in-one-file). |
+| `generate` | map | none | How [`/voucher gencodes`](#generating-codes) makes codes from this file: a `prefix` and a `length`. |
 | `case-sensitive` | boolean | `false` | When `false`, `LAUNCH2026` and `launch2026` both match. |
 | `enabled` | boolean | `true` | Set `false` to keep the code loaded but refuse every redeem with `code.disabled`. |
 | `max-uses` | integer | `-1` | Global redemption cap across all players. `-1` means unlimited. |
@@ -41,7 +44,8 @@ effects:
 | `conditions` | list | empty | See [Conditions](/docs/conditions). |
 | `rewards` | list | empty | See [Rewards](/docs/rewards). |
 | `random-rewards` | list | empty | Weighted "pick one" rewards. |
-| `has-argument` | boolean | `false` | Accept a trailing argument, exposed to rewards as `%arg%`. |
+| `has-argument` | boolean | `false` | `true`: `/voucher redeem` needs an argument after the code, exposed to rewards as `%arg%`. `false`: an argument is refused. See [Arguments](#arguments). |
+| `locations` | map | empty | Named places for `teleport: @<name>` rewards. See [Locations](/docs/vouchers#locations). |
 | `effects` | map | empty | A sound and/or firework played to the redeemer on success. See [Redeem effects](#redeem-effects). |
 
 ## Use limits
@@ -59,10 +63,81 @@ runs, so players redeeming at the same moment (even on different servers sharing
 database) cannot exceed either limit. If the player logs out before the reward is
 granted, the use is given back.
 
+## Many codes in one file
+
+A code file can list many codes under `codes:` instead of one `code:`. Every code in
+the list has the file's other settings:
+
+```yaml title="codes/spring.yml"
+codes:
+  - SPRING-7KQ2M9XAPF
+  - SPRING-3HN8W2RTCB
+max-uses: 1
+uses-per-player: 1
+rewards:
+  - "currency: give 500"
+```
+
+Each code has its own use count, so `max-uses` and `uses-per-player` apply to each code:
+with `max-uses: 1` above, each code can be redeemed once in all. A listed code is made of
+ASCII letters, digits and `_ . + -`, at most 64 characters, and a file cannot set both
+`code` and `codes`. `codes: []`, or `codes:` with nothing under it, lists no code, which
+keeps a file as a template for [`/voucher gencodes`](#generating-codes). To clear a
+listed code's counters, name that code in [`/voucher resetuses`](/docs/commands#resetuses),
+such as `/voucher resetuses SPRING-7KQ2M9XAPF`; the file name clears nothing.
+
+A code that more than one file defines is reported by `/voucher reload`, naming the
+files and the one whose code is used. After a full `/voucher reload` or a restart, that
+is the file whose name sorts last; after `/voucher reload <id>`, it is the file just
+reloaded, until the next full reload. When that file stops listing the code, the code of
+the file whose name sorts last among the others takes over.
+
+## Generating codes
+
+```text
+/voucher gencodes <batch> <amount> [template]
+/voucher gencodes giveaway 500 giveaway_template
+```
+
+`/voucher gencodes` makes up to 10,000 random codes into the new code file
+`codes/<batch>.yml` and loads it. The batch name is made of letters, digits, `-` and
+`_`, and no code file by that name may exist yet. The file copies the settings of the
+template, another loaded code file, along with the comments on its keys, and lists the
+new codes under `codes:`. Without a template the file is disabled, with one use per code
+and a reward to replace: add rewards, set `enabled: true`, and run
+`/voucher reload <batch>`.
+
+By default a code is 10 letters and digits, leaving out `0`, `O`, `1`, `I` and `L`, and
+no new code equals a loaded code, ignoring case. A `generate:` block in the template
+sets how its codes look:
+
+```yaml title="codes/giveaway_template.yml"
+codes: []              # a template only: players cannot redeem it
+generate:
+  prefix: "GIVE-"      # every code starts with this
+  length: 10           # random characters after the prefix, 8 or more
+max-uses: 1
+uses-per-player: 1
+rewards:
+  - "bundle: starter"
+```
+
+The prefix is made of ASCII letters, digits and `_ . + -`, and the prefix and the random
+part together are at most 64 characters. A template without a `codes:` list is a code of
+its own (its `code:`, or its file name when it has none) that players can redeem while it
+is enabled, and the command warns about it: write `codes: []` in it instead.
+
+Chat shows the first 10 codes, each copied to the clipboard on click, and
+`plugins/ProVouchers/exports/<batch>-<time>.txt` holds every code, one per line, for a
+store or a giveaway; `<time>` is the UTC time it was made, such as `20270101-120000`.
+Neither file ever replaces one that exists. One batch is made at a time. To stop one
+code, remove it from the list and run `/voucher reload <batch>`; to stop them all, set
+`enabled: false`. The permission is `provouchers.gencodes`.
+
 ## Arguments
 
-With `has-argument: true`, players pass a value that rewards can use through the
-`%arg%` placeholder:
+A code with `has-argument: true` takes a value typed after it, which rewards use through
+the `%arg%` placeholder:
 
 ```yaml title="codes/referral.yml"
 code: REFER
@@ -76,8 +151,34 @@ rewards:
 /voucher redeem REFER Steve
 ```
 
-The `%arg%` is substituted into rewards and messages before MiniMessage is
-rendered. See [Rewards](/docs/rewards#placeholders) for the full placeholder list.
+`/voucher redeem` checks the argument before the conditions and before a use is
+counted, so a refused redeem uses nothing up:
+
+| Case | Reply (language key) |
+| --- | --- |
+| The code has `has-argument: true` and no argument was typed | `code.argument-required` |
+| The code does not have `has-argument: true` and an argument was typed | `code.argument-not-accepted` |
+| A reward puts the argument somewhere only one word is safe, and the argument is not one word | `code.invalid-argument` |
+
+Surrounding spaces are removed, and an argument of only spaces counts as none.
+
+**Text rewards.** In `message`, `broadcast`, `title` and `actionbar`, the argument
+shows exactly as typed: MiniMessage tags, PlaceholderAPI placeholders and
+MiniPlaceholders tags in it are not resolved, and a `|` in it does not start a title's
+subtitle. It is never read as one of ProVouchers' own placeholders either.
+
+**One word.** When a reward of the code inserts `%arg%` into a command, an item, an
+amount, a key, a Discord post (the line, or the payload template of the webhook it
+names) or the arguments of a MiniMessage tag such as `<click:run_command:...>`, the
+argument must be one word of `A-Z`, `a-z`, `0-9` and `_ . : -`. That covers player
+names, numbers, durations, keys and permission nodes, while a player cannot add words,
+a selector such as `@a` or a wildcard such as `*` to a command, or a mention to a
+Discord post. A `%` is refused too, so `heal: %arg%` does not take a typed percentage.
+
+`/voucher reload` notes a code file whose rewards or webhook payload templates use
+`%arg%` without `has-argument: true`: such a code refuses an argument, and `%arg%` is
+always empty. The note does not stop the file from loading. See
+[Rewards](/docs/rewards#placeholders) for the full placeholder list.
 
 ## Redeem effects
 

@@ -30,6 +30,8 @@ storage:
   database: provouchers
   username: provouchers
   password: ""
+  # Encryption of the connection: disable | prefer | trust | verify-full
+  ssl-mode: prefer
   pool-size: 10
 
 anti-dupe:
@@ -48,6 +50,8 @@ redeem:
   # Left-click a held voucher to preview its rewards in a GUI.
   # Experimental and incomplete: off by default for now.
   left-click-preview: false
+  # Keep a held voucher from acting on a mob, armor stand or other entity.
+  block-entity-use: true
   # When batch-opening a stack, suppress per-item reward feedback and show one summary.
   batch-open-quiet: true
   # How many seconds a two-step-authentication confirmation stays valid.
@@ -64,6 +68,11 @@ stash:
   notify-on-join: true
   expire-after: ""    # e.g. 30d; blank = never
   overflow: drop      # drop | stash
+
+# ProVouchers' own placeholders for scoreboards, tab lists and holograms:
+# %provouchers_...% with PlaceholderAPI, <provouchers_...> with MiniPlaceholders.
+placeholders:
+  enabled: true
 
 metrics:
   # Submit pseudonymous usage statistics (bStats and FastStats).
@@ -104,9 +113,15 @@ See [Storage and Database](/docs/storage) for full details.
 | `storage.database` | `provouchers` | Database name. |
 | `storage.username` | `provouchers` | Database user. |
 | `storage.password` | `""` | Database password. |
+| `storage.ssl-mode` | `prefer` | Encryption of the connection: `disable`, `prefer`, `trust` or `verify-full`. Networked backends only. See [Encryption](/docs/storage#encryption). |
 | `storage.pool-size` | `10` | Max pooled connections. |
 
-An unknown backend value falls back to SQLite with a warning in the console.
+`host` takes only a host name, an IPv4 address, or an IPv6 address in brackets such as
+`[::1]`, and `database` up to 64 letters, digits, underscores, dollar signs and hyphens;
+connection options cannot be added to either. A `backend` that is not one of the four
+names keeps ProVouchers disabled, with the reason in the console. With `mysql`, `mariadb`
+or `postgres`, so does an `ssl-mode` that is not one of the four modes, or a `host` or
+`database` that breaks these rules.
 
 ## anti-dupe
 
@@ -124,6 +139,7 @@ See [Anti-Dupe and Anti-Exploit](/docs/anti-dupe).
 | Key | Default | Notes |
 | --- | --- | --- |
 | `redeem.left-click-preview` | `false` | Left-click a held voucher to preview its rewards in a GUI. Experimental and incomplete, so off by default. |
+| `redeem.block-entity-use` | `true` | Keep a held voucher from acting on a mob, armor stand or other entity. Without this, the game spends a voucher made from a name tag, lead, saddle, dye or breeding food with no reward, and an armor stand can take any voucher. While a voucher is held this also stops trading, mounting and clicking a non-player NPC, so turn it off if your server relies on those. Item frames are always blocked, and other players are never affected. |
 | `redeem.batch-open-quiet` | `true` | When batch-opening a stack, suppress per-item reward feedback (messages, titles, sounds) and show one summary line. |
 | `redeem.confirm-window-seconds` | `5` | How long a [two-step-authentication](/docs/vouchers#two-step-confirmation) confirmation stays valid. |
 | `redeem.confirm-style` | `chat` | How the confirmation is asked: `chat` (click again after a prompt) or `gui` (a confirm/cancel menu showing the voucher). |
@@ -136,10 +152,17 @@ Give vouchers automatically to first-time joiners:
 auto-give:
   first-join:
     - welcome_crate
+    - "@starter"
 ```
 
-Ids resolve at join time, so `/voucher reload` fixes a typo without a restart;
-enabling or disabling the section itself needs one. An unknown id is logged.
+Each entry gives one copy of a voucher, or, written as `@` and its id, one copy of a
+[voucher bundle](/docs/bundles). Quote an `@` entry, since a plain YAML value cannot
+start with `@`. The list is read at startup, so adding, removing or correcting an
+entry needs a restart. The vouchers and bundles it names are looked up at each join,
+so `/voucher reload` applies a change to their files without one. An unknown voucher or
+bundle, or a disabled bundle, is logged and not given. A disabled voucher is given, as
+`/voucher give` gives it. A bundle gives each voucher it lists that is loaded and logs
+the others.
 
 ## Cooldown tiers
 
@@ -172,6 +195,15 @@ rest are read at startup and need a restart.
 | `stash.expire-after` | `""` | New entries lapse after this (e.g. `30d`); blank never expires. |
 | `stash.overflow` | `drop` | When a give does not fit a player's inventory: `drop` the items, or `stash` them. |
 
+## placeholders
+
+| Key | Default | Notes |
+| --- | --- | --- |
+| `placeholders.enabled` | `true` | Register ProVouchers' own placeholders with PlaceholderAPI and MiniPlaceholders, when they are installed. |
+
+See [Placeholders](/docs/placeholders) for the list. Read at startup, so a change needs
+a restart.
+
 ## metrics
 
 | Key | Default | Notes |
@@ -184,20 +216,25 @@ is in use and how many vouchers are loaded). They never include player data. See
 
 ## Applying changes
 
-`/voucher reload` re-reads `config.yml`, the voucher and code files and the
+`/voucher reload` re-reads `config.yml`, the voucher, code and bundle files and the
 language files in `lang/`. These settings take effect at once:
 
 - `anti-dupe.remove-on-discovery`, `anti-dupe.warning.enabled`,
   `anti-dupe.warning.text`, `anti-dupe.notify.enabled`
-- `redeem.left-click-preview`, `redeem.batch-open-quiet`,
+- `redeem.left-click-preview`, `redeem.block-entity-use`, `redeem.batch-open-quiet`,
   `redeem.confirm-window-seconds`, `redeem.confirm-style`
 - `stash.title`, `stash.rows`, `stash.overflow`
 
 The rest decide what is built while the server starts, so changing them needs a
 restart: `command-aliases`, the `locale` settings, everything under `storage`,
 `stash.enabled`, `stash.command-aliases`, `stash.notify-on-join`,
-`stash.expire-after`, the `cooldown` tiers, whether the `auto-give` section
-exists, and `metrics.enabled`.
+`stash.expire-after`, the `cooldown` tiers, `auto-give.first-join`,
+`placeholders.enabled`, and `metrics.enabled`.
+
+When `config.yml` cannot be read or is not valid YAML at startup, ProVouchers stays
+disabled and the console names the problem and its line. At `/voucher reload`, the
+settings in effect stay unchanged instead, and the reload reports that `config.yml`
+could not be read.
 
 The same settings can be edited in a browser: see the
 [Web Config Editor](/docs/comficonf).
