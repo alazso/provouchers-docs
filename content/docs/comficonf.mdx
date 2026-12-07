@@ -36,12 +36,29 @@ Every setting of `config.yml`, with its own description, type and allowed values
 The database settings, `storage.ssl-mode` (shown as **SSL mode**) among them, appear
 only when `storage.backend` is not `sqlite`, and `storage.password` is write-only: a new
 password can be set, but the stored one is never sent to the editor or shown anywhere.
+The other settings of `redeem.rate-limit` and `redeem.code-guessing` appear only while
+their `enabled` is not `false`. Each entry of `shop.listings` shows as one listing, named
+by its key in the file.
 
 The editor refuses a `storage.host` that is not a host name, an IPv4 address or an IPv6
 address in brackets, and a `storage.database` other than up to 64 letters, digits,
 underscores, dollar signs and hyphens, the same values that would keep ProVouchers
 disabled at startup (see [Storage](/docs/storage)). With `mariadb` and `prefer`, it warns
 that the connection is not encrypted.
+
+It also warns about:
+
+- `redeem.rate-limit.per-second` below 5, while the rate limit is not turned off: holding
+  right-click on a voucher sends about 5 a second, so a player opening vouchers that way
+  is slowed down.
+- `redeem.code-guessing.unknown-codes` below 3, while the unknown-code limit is not
+  turned off: a player who mistypes a code once or twice has to wait.
+- `redeem.code-guessing.per` longer than `1d`, while the unknown-code limit is not turned
+  off: it is used as `1d`.
+- `stash.rows` or `shop.rows` below 3: the menu shows 3 rows.
+
+In `anti-dupe.warning.text`, `stash.title` and `shop.title`, which are MiniMessage text, it
+refuses `§` color codes and warns that `&` color codes show as plain text.
 
 Voucher, code and bundle files are not exposed. Edit those on the server and run
 `/voucher reload`.
@@ -54,12 +71,17 @@ These take effect the moment they are saved, with no restart:
   `anti-dupe.warning.text`, `anti-dupe.notify.enabled`
 - `redeem.left-click-preview`, `redeem.block-entity-use`, `redeem.batch-open-quiet`,
   `redeem.confirm-window-seconds`, `redeem.confirm-style`
+- `redeem.rate-limit.enabled`, `redeem.rate-limit.burst`, `redeem.rate-limit.per-second`
+- `redeem.code-guessing.enabled`, `redeem.code-guessing.unknown-codes`,
+  `redeem.code-guessing.per`, `redeem.code-guessing.notify-staff`
 - `stash.title`, `stash.rows`, `stash.overflow`
+- `shop.title`, `shop.rows`, `shop.listings`
 
 Everything else decides what is built while the server starts: the command
-aliases, the language settings, the storage backend and its connection, whether
-`/stash` exists, ProVouchers' [placeholders](/docs/placeholders), and the metrics
-opt-out. The editor marks those **Restart
+aliases (`shop.command-aliases` among them), the language settings, the storage
+backend and its connection, whether `/stash` and `/vouchershop` exist
+(`stash.enabled` and `shop.enabled`), ProVouchers' [placeholders](/docs/placeholders),
+and the metrics opt-out. The editor marks those **Restart
 required**, and saving one tells you the value is stored but not yet in use.
 
 ## What happens to your file

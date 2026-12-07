@@ -72,6 +72,11 @@ duplicate is detected, including who attempted it, which voucher, and the world.
 the alert off with `anti-dupe.notify.enabled: false`, or change its wording by editing
 the `staff.duplicate-alert` key in your [language file](/docs/localization).
 
+The same permission also receives the `staff.code-guessing` alert when a player reaches
+the [unknown-code limit](/docs/codes#unknown-codes) of `/voucher redeem`.
+`anti-dupe.notify.enabled` does not turn that alert off;
+`redeem.code-guessing.notify-staff: false` does.
+
 ## Built-in exploit guards
 
 Independently of the `stackable` choice, ProVouchers blocks a few common abuse
@@ -84,6 +89,9 @@ vectors:
 | Entities | A held voucher cannot act on a mob, armor stand or other entity, so a name tag, lead, saddle, dye or breeding-food voucher is not spent and an armor stand cannot take one. Other players are never affected. | `redeem.block-entity-use: false` |
 | Crafting and stations | A voucher cannot be used as a crafting ingredient or placed into an anvil, grindstone, smithing table, loom, cartography table, stonecutter, or brewing stand, whether by clicking, dragging, shift-clicking, a number-key or offhand swap, or a bundle | (none) |
 | Inventory clones | A cloned anti-dupe item shares its id, so the copy resolves as a duplicate | (inherent) |
+| Menus | While a ProVouchers menu (the Stash, the voucher shop, the preview and confirm menus) is open, every click and every drag into the menu is cancelled, also when another plugin un-cancels it at a lower event priority, so no item moves in or out of the menu | (none) |
+| Redeem rate limit | Right-clicks on vouchers and a player's own `/voucher redeem` share a per-player limit, 10 at once and 10 more each second by default; see [`redeem.rate-limit`](/docs/config#redeem) | `provouchers.bypass.rate-limit`, or `redeem.rate-limit.enabled: false` |
+| Code guessing | `/voucher redeem` lets a player try 5 unknown codes at once, then one more every 2 minutes by default; see [Unknown codes](/docs/codes#unknown-codes) | `provouchers.bypass.code-guessing`, or `redeem.code-guessing.enabled: false` |
 
 The game-mode gate matters because creative lets players middle-click to clone items
 freely. Blocking redemption in creative, combined with the id check on anti-dupe

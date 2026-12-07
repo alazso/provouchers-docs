@@ -60,7 +60,10 @@ live in `plugins/ProVouchers/config.yml`. See [Core Concepts](/docs/concepts).
 ### How do I apply changes without restarting?
 
 Run `/voucher reload`. It reloads every voucher, code and bundle file and reports
-mistakes per file. Changes to `config.yml` (storage, metrics) need a server restart.
+mistakes per file. It also re-reads `config.yml` and applies the settings that take
+effect at once, such as the redeem limits and the shop listings. Settings read at
+startup, such as storage, metrics and `shop.enabled`, need a server restart. See
+[Applying changes](/docs/config#applying-changes).
 
 ### `/voucher reload` printed an error. How do I read it?
 
@@ -159,6 +162,27 @@ rewards:
   - "item: DIAMOND 1"
 ```
 
+### Can players buy vouchers with in-game money?
+
+Yes, from the voucher shop, which is off by default and needs Vault and an economy
+plugin. Set `shop.enabled: true` in `config.yml`, add a listing with a price for each
+voucher to sell, and restart:
+
+```yaml title="config.yml"
+shop:
+  enabled: true
+  listings:
+    crate_key:       # sells the voucher crate_key
+      price: 500
+```
+
+Players open it with `/vouchershop` (or `/vshop`), which every player may use by default
+through the `provouchers.shop` permission, and confirm each purchase in a second menu.
+ProVouchers sets no prices: every listing and price is yours. After the restart,
+`/voucher reload` applies changes to the listings and names a listing it skips, such as
+one without a valid price, and `/voucher doctor` names listings that cannot be sold. See
+[Voucher Shop](/docs/shop) and [shop](/docs/config#shop).
+
 ### My heal reward did nothing.
 
 `heal` adds nothing to a player who is dead or already at full health. It also fires a
@@ -224,6 +248,34 @@ unfinished redeem of that same item is still being undone. Nothing is used up; t
 again in a moment. If it keeps happening, check the console for storage errors (see
 [Storage](/docs/storage)).
 
+### Why does a player see "You are redeeming too fast"?
+
+`You are redeeming too fast. Wait a moment.` is the `redeem.too-fast` message of the
+redeem rate limit, `redeem.rate-limit` in `config.yml`. Right-clicks on a voucher and the
+player's own `/voucher redeem` count together: up to `burst` (10) at once, then
+`per-second` (10) more each second. Holding right-click sends about 5 a second, or 10
+with a voucher in each hand, so the defaults only slow auto-clickers. A shift-right-click
+that opens a whole stack counts once. A refused click does nothing and shows the message
+in the action bar; a refused `/voucher redeem` shows it in chat.
+
+To allow more, raise `burst` or `per-second` (each 1 to 100), set
+`redeem.rate-limit.enabled` to `false`, or grant `provouchers.bypass.rate-limit`. Ops have
+that permission by default, so test the limit with a non-op account. `/voucher reload`
+applies a change at once. See [redeem](/docs/config#redeem).
+
+### Why does a player see "Too many unknown codes"?
+
+The player sent too many codes that do not exist with `/voucher redeem`, and the
+`code.too-many-unknown` message shows how long they must wait. With the defaults of
+`redeem.code-guessing` in `config.yml`, a player can try 5 unknown codes, then one more
+every 2 minutes. While they wait, every code they send is refused, even a real one, and
+nothing is used up. A code that exists but is refused, such as an expired or used-up one,
+does not count.
+
+The count is kept in memory and a restart clears it. To let players guess freely, for
+example during an event, set `redeem.code-guessing.enabled` to `false` and run
+`/voucher reload`. See [Unknown codes](/docs/codes#unknown-codes).
+
 ### How do I limit a code to the first N players?
 
 Set `max-uses` on the code. Set `uses-per-player` for a per-player cap. Both survive
@@ -275,7 +327,9 @@ trivial. Grant `provouchers.bypass.gamemode` to allow it.
 ### How do I get alerts when someone tries to dupe?
 
 Grant `provouchers.notify` to your staff. They receive a chat alert naming the
-player and the voucher.
+player and the voucher. The same permission also receives an alert when a player
+reaches the [unknown-code limit](/docs/codes#unknown-codes), while
+`redeem.code-guessing.notify-staff` is `true`.
 
 ## Commands and giving
 
