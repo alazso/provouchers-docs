@@ -93,9 +93,10 @@ By default Stash entries never lapse. Set `stash.expire-after` (for example `30d
 make new entries expire, nudging players to claim soon. Each card shows its countdown,
 and lapsed entries are swept automatically.
 
-The value is a number followed by `s`, `m`, `h` or `d`, at most `999999999d`. Any other
-value, such as `1w`, `30` or `0d`, logs a warning at startup and on `/voucher reload`
-saying that Stash entries will not expire, and they never do until the value is fixed.
+The value is a number followed by `s`, `m`, `h` or `d`, at most `999999999d`, and a
+change takes effect after a restart. Any other value, such as `1w`, `30` or `0d`, logs a
+warning at startup and on `/voucher reload`, and new entries then never expire. Entries
+already in the Stash keep the expiry they were given.
 
 ## Configuration
 

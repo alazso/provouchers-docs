@@ -253,7 +253,7 @@ rest are read at startup and need a restart.
 | `stash.title` | gradient | The menu title (MiniMessage). |
 | `stash.rows` | `6` | Menu height, `1` to `6`. The menu always has at least 3 rows, so `1` and `2` show as 3. |
 | `stash.notify-on-join` | `true` | Greet a joining player when rewards are waiting. |
-| `stash.expire-after` | `""` | New entries lapse after this: a number followed by `s`, `m`, `h` or `d`, such as `30d`, at most `999999999d`. Blank never expires. Any other value, such as `1w` or `0d`, logs a warning at startup and on `/voucher reload`, and entries never expire. |
+| `stash.expire-after` | `""` | New entries lapse after this: a number followed by `s`, `m`, `h` or `d`, such as `30d`, at most `999999999d`. Blank never expires. Any other value, such as `1w` or `0d`, logs a warning at startup and on `/voucher reload`, and new entries never expire. Needs a restart. |
 | `stash.overflow` | `drop` | When a give does not fit a player's inventory: `drop` the items, or `stash` them. |
 
 ## shop
