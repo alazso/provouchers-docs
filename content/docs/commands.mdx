@@ -234,8 +234,9 @@ rebuilt from its serialized form (exactly what the voucher will give, full
 fidelity), and confirming writes `vouchers/<id>.yml` and loads it immediately.
 Cancelling or closing the menu writes nothing. A voucher item in your hand is captured
 without its ProVouchers voucher id and anti-dupe id, so the new voucher's items are its own
-and never count as duplicates of the item you held. An item with a ProVouchers voucher inside,
-such as a shulker box, a bundle or a jukebox that holds vouchers, is refused with
+and never count as duplicates of the item you held. An item with a ProVouchers voucher anywhere
+in its data, such as a shulker box, bundle or jukebox that holds vouchers, or an item frame or
+spawner picked with its data, is refused with
 `command.fromhand.holds-voucher`: take the vouchers out first, and give vouchers with a
 [`voucher:` reward](/docs/rewards#voucher-and-bundle).
 
