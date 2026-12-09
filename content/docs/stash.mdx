@@ -45,7 +45,8 @@ Queues every voucher a [voucher bundle](/docs/bundles) lists, the same way, also
 
 ### Overflow
 
-When a give does not fit a player's inventory it drops at their feet by default. Set
+When a give does not fit a player's inventory it drops at their feet by default, in
+stacks no larger than the voucher's stack size. Set
 `stash.overflow: stash` and the remainder is queued in their Stash instead, so a full
 inventory never costs a reward. This setting is read live, so `/voucher reload` applies
 a change without a restart. A bundle give follows the same rule.
@@ -91,6 +92,10 @@ the reward was already made when it was stashed, so the per-item controls (coold
 By default Stash entries never lapse. Set `stash.expire-after` (for example `30d`) to
 make new entries expire, nudging players to claim soon. Each card shows its countdown,
 and lapsed entries are swept automatically.
+
+The value is a number followed by `s`, `m`, `h` or `d`, at most `999999999d`. Any other
+value, such as `1w`, `30` or `0d`, logs a warning at startup and on `/voucher reload`
+saying that Stash entries will not expire, and they never do until the value is fixed.
 
 ## Configuration
 

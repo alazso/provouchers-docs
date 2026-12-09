@@ -102,6 +102,12 @@ costly or irreversible vouchers such as teleports, rank grants, and expensive
 one-time rewards. Set your own prompt with `two-step-authentication-message`, or omit
 it for the translatable default; both support `{prefix}`, `{voucher}`, and `{seconds}`.
 
+With [`redeem.confirm-style: gui`](/docs/config#redeem), the first click opens a menu
+showing the voucher between a Redeem and a Cancel button instead of the chat prompt.
+Redeem redeems the voucher the menu shows, still held in the same hand, for as long as
+the menu stays open, and one confirmation redeems one voucher. The menu's texts are the
+`redeem.confirm-menu` messages in the [language files](/docs/localization).
+
 ## Redeem effects
 
 Play a sound and/or a firework on a successful redeem:

@@ -130,7 +130,9 @@ rewards:
   - "nexo: magic_wand"
 ```
 
-If the player's inventory is full, the overflow is dropped at their feet.
+If the player's inventory is full, the overflow is dropped at their feet, in stacks no
+larger than the item's stack size. One reward drops at most 2304 stacks; anything beyond
+that is not dropped, and the console logs how many.
 
 ### currency
 
