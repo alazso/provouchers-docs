@@ -15,7 +15,8 @@ storage:
   backend: sqlite
   # The settings below are used only by the networked backends.
   host: localhost
-  port: 5432
+  # 0 uses the backend's default port: 3306 for MySQL and MariaDB, 5432 for PostgreSQL.
+  port: 0
   database: provouchers
   username: provouchers
   password: ""
@@ -67,8 +68,8 @@ ProVouchers disabled, and the console says what to write instead.
 
 `pool-size` is the maximum number of pooled connections. The default of `10` is
 fine for most servers; raise it only if you run a large network with heavy
-redemption traffic. The default ports are `3306` for MySQL/MariaDB and `5432` for
-PostgreSQL.
+redemption traffic. A `port` of `0`, the default, or no `port` at all connects to the
+backend's default port: `3306` for MySQL and MariaDB, `5432` for PostgreSQL.
 
 <Callout>
 Use a networked backend (MySQL, MariaDB, or PostgreSQL) when several servers should

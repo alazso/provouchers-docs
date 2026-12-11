@@ -16,9 +16,12 @@ item:
 
 ## Vanilla materials
 
-`material` is a Bukkit material name, such as `PAPER`, `TRIPWIRE_HOOK`, `NETHER_STAR`,
-or `DIAMOND_SWORD`. It is **validated when you reload**, so a typo like `DIMAOND`
-is reported by `/voucher reload` rather than failing when the voucher is given.
+`material` is a Bukkit item material name, such as `PAPER`, `TRIPWIRE_HOOK`,
+`NETHER_STAR`, or `DIAMOND_SWORD`. It is **validated when you reload**, so a typo like
+`DIMAOND` is reported by `/voucher reload` rather than failing when the voucher is given.
+A block that is not an item, such as `carrots` or `redstone_wire`, is refused the same
+way, except on an item that sets `custom:` or `skull:`, where the material is only a
+fallback or goes unused.
 
 Lower case and the `minecraft:` prefix are both accepted (`paper`, `minecraft:paper`).
 
@@ -53,6 +56,9 @@ item:
   hide-tooltip: false    # hide the item's entire tooltip
   color: "#FF5555"       # dye leather armor, potions, or maps
 ```
+
+`hide-tooltip` hides the tooltip of the vouchers players hold. Shop listings and Stash
+cards still show theirs, so a price, an amount or a claim hint stays visible.
 
 Real enchantments glint on their own, so `glow` is only needed on an item without
 them. `item-model` is the successor to custom model data; set whichever your

@@ -14,8 +14,9 @@ and [Code Reference](/docs/codes)).
 command-aliases: [ vouchers ]
 
 locale:
-  # Language for plugin messages. ProVouchers ships English (lang/en.yml); copy it to
-  # lang/<code>.yml (e.g. lang/de.yml) to translate. Missing keys fall back to English.
+  # Language for plugin messages. Seven languages ship in lang/ and can be edited there:
+  # en, de, fr, es, pl, da and nl. For another language, copy en.yml to lang/<code>.yml
+  # (for example lang/it.yml). Missing keys fall back to English.
   default: en
   # Serve each player their Minecraft client language when a matching lang file exists.
   per-player: true
@@ -26,7 +27,8 @@ storage:
   backend: sqlite
   # The settings below are used only by the networked backends.
   host: localhost
-  port: 5432
+  # 0 uses the backend's default port: 3306 for MySQL and MariaDB, 5432 for PostgreSQL.
+  port: 0
   database: provouchers
   username: provouchers
   password: ""
@@ -54,7 +56,8 @@ redeem:
   block-entity-use: true
   # When batch-opening a stack, suppress per-item reward feedback and show one summary.
   batch-open-quiet: true
-  # How many seconds a two-step-authentication confirmation stays valid.
+  # How many seconds a two-step-authentication confirmation stays valid. In the gui style,
+  # Redeem works while the menu is open, and the window counts from when the menu opens.
   confirm-window-seconds: 5
   # How the confirmation is asked: chat (click again) or gui (a confirm/cancel menu).
   confirm-style: chat
@@ -142,7 +145,7 @@ See [Storage and Database](/docs/storage) for full details.
 | --- | --- | --- |
 | `storage.backend` | `sqlite` | `sqlite`, `mysql`, `mariadb`, or `postgres`. |
 | `storage.host` | `localhost` | Networked backends only. |
-| `storage.port` | `5432` | Networked backends only. Default `3306` for MySQL/MariaDB. |
+| `storage.port` | `0` | Networked backends only. `0`, or no `port` at all, connects to the backend's default port: `3306` for MySQL and MariaDB, `5432` for PostgreSQL. |
 | `storage.database` | `provouchers` | Database name. |
 | `storage.username` | `provouchers` | Database user. |
 | `storage.password` | `""` | Database password. |
@@ -174,7 +177,7 @@ See [Anti-Dupe and Anti-Exploit](/docs/anti-dupe).
 | `redeem.left-click-preview` | `false` | Left-click a held voucher to preview its rewards in a GUI. Experimental and incomplete, so off by default. |
 | `redeem.block-entity-use` | `true` | Keep a held voucher from acting on a mob, armor stand or other entity. Without this, the game spends a voucher made from a name tag, lead, saddle, dye or breeding food with no reward, and an armor stand can take any voucher. While a voucher is held this also stops trading, mounting and clicking a non-player NPC, so turn it off if your server relies on those. Item frames are always blocked, and other players are never affected. |
 | `redeem.batch-open-quiet` | `true` | When batch-opening a stack, suppress per-item reward feedback (messages, titles, sounds) and show one summary line. |
-| `redeem.confirm-window-seconds` | `5` | How long a [two-step-authentication](/docs/vouchers#two-step-confirmation) confirmation stays valid. |
+| `redeem.confirm-window-seconds` | `5` | How long a [two-step-authentication](/docs/vouchers#two-step-confirmation) confirmation stays valid. With `confirm-style: gui`, the menu's Redeem button works for as long as the menu is open, and the window counts from when the menu opens. |
 | `redeem.confirm-style` | `chat` | How the confirmation is asked: `chat` (click again after a prompt) or `gui` (a confirm/cancel menu showing the voucher). |
 | `redeem.rate-limit.enabled` | `true` | Limit how fast one player starts redeems: right-clicks on a voucher and the player's own `/voucher redeem`, counted together. A shift-right-click that opens a whole stack counts once, and the Confirm button of a two-step menu does not count again. A refused click does nothing and shows the `redeem.too-fast` message in the action bar; a refused `/voucher redeem` shows it in chat. |
 | `redeem.rate-limit.burst` | `10` | Redeems a player can start at once, `1` to `100`. |
@@ -250,7 +253,7 @@ rest are read at startup and need a restart.
 | `stash.title` | gradient | The menu title (MiniMessage). |
 | `stash.rows` | `6` | Menu height, `1` to `6`. The menu always has at least 3 rows, so `1` and `2` show as 3. |
 | `stash.notify-on-join` | `true` | Greet a joining player when rewards are waiting. |
-| `stash.expire-after` | `""` | New entries lapse after this (e.g. `30d`); blank never expires. |
+| `stash.expire-after` | `""` | New entries lapse after this: a number followed by `s`, `m`, `h` or `d`, such as `30d`, at most `999999999d`. Blank never expires. Any other value, such as `1w` or `0d`, logs a warning at startup and on `/voucher reload`, and new entries never expire. Needs a restart. |
 | `stash.overflow` | `drop` | When a give does not fit a player's inventory: `drop` the items, or `stash` them. |
 
 ## shop

@@ -18,7 +18,10 @@ rewards are waiting.
 
 While a claim started from the menu runs, the menu ignores clicks on its cards and on
 **Claim all** until the claim finishes and the menu refreshes. The page buttons and
-closing the menu still work, and turning a page does not end the wait.
+closing the menu still work, and turning a page does not end the wait. The menu refreshes
+only while it is still open: a player who closes it, or opens another inventory such as a
+chest, while the claim runs keeps that screen. The refreshed menu shows the page the player
+is on, and a card whose claim was refused stays in it.
 
 ## Putting vouchers in a Stash
 
@@ -42,7 +45,8 @@ Queues every voucher a [voucher bundle](/docs/bundles) lists, the same way, also
 
 ### Overflow
 
-When a give does not fit a player's inventory it drops at their feet by default. Set
+When a give does not fit a player's inventory it drops at their feet by default, in
+stacks no larger than the voucher's stack size. Set
 `stash.overflow: stash` and the remainder is queued in their Stash instead, so a full
 inventory never costs a reward. This setting is read live, so `/voucher reload` applies
 a change without a restart. A bundle give follows the same rule.
@@ -88,6 +92,11 @@ the reward was already made when it was stashed, so the per-item controls (coold
 By default Stash entries never lapse. Set `stash.expire-after` (for example `30d`) to
 make new entries expire, nudging players to claim soon. Each card shows its countdown,
 and lapsed entries are swept automatically.
+
+The value is a number followed by `s`, `m`, `h` or `d`, at most `999999999d`, and a
+change takes effect after a restart. Any other value, such as `1w`, `30` or `0d`, logs a
+warning at startup and on `/voucher reload`, and new entries then never expire. Entries
+already in the Stash keep the expiry they were given.
 
 ## Configuration
 
