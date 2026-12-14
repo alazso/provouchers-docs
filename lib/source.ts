@@ -1,7 +1,9 @@
-import { docs } from 'collections/server';
+import { defineDocs } from 'fumadocs-mdx/macro';
 import { loader } from 'fumadocs-core/source';
 import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
 import { docsContentRoute, docsImageRoute, docsRoute } from './shared';
+
+const docs = defineDocs({ dir: 'content/docs' });
 
 export const source = loader({
   baseUrl: docsRoute,
