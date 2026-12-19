@@ -74,6 +74,7 @@ Read from the loaded configuration on each submission.
 | `condition_types_used` | Which condition types you gate redemptions behind. |
 | `item_providers_used` | Where voucher items come from (`vanilla`, `player-head`, or a custom provider). |
 | `uses_random_rewards` | Whether any voucher or code uses weighted random reward sets. |
+| `uses_reward_chance` | Whether any voucher or code has a reward line with a [chance](/docs/rewards#chance). |
 | `uses_cooldowns` | Whether any voucher sets a cooldown. |
 | `uses_expiry` | Whether any voucher or code sets an expiry. |
 | `uses_conditions` | Whether any voucher or code gates on conditions. |
@@ -102,7 +103,8 @@ anything about *who* redeemed *what*.
 | `voucher_redemptions` / `code_redemptions` | The split between item vouchers and typed codes. |
 | `dupes_blocked` | Duplicated anti-dupe vouchers caught on redeem, each counted once until the server restarts (each server remembers the last 4096), however many copies were made and however often they are clicked. |
 | `condition_denials` | Redemptions blocked because a condition failed. |
-| `top_reward_granted` | The reward type granted most often. |
+| `top_reward_granted` | The reward type granted most often. A line that loses its chance is not granted. |
+| `chance_rolls` | Reward lines with a [chance](/docs/rewards#chance) rolled on redeems, won or lost. |
 | `stashed` | Vouchers added to the Stash. |
 | `stash_claims` | Vouchers claimed from the Stash. |
 | `stash_expired` | Vouchers in Stash entries that expired unclaimed. |
