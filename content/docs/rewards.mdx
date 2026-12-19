@@ -19,6 +19,9 @@ Two keys hold rewards:
 - **`random-rewards:`** picks exactly one weighted set per redeem (see
   [Random rewards](#random-rewards)).
 
+A line in either can start with a chance, such as `- "50% item: DIAMOND 1"`, to run on
+only some redeems (see [Chance](#chance)).
+
 `heal`, `feed` and `repair` can also be written as the keyword alone, or with nothing
 after the colon: `- "heal"` and `- "feed"` mean `full`, and `- "repair"` repairs both
 hands fully.
@@ -496,6 +499,36 @@ random-rewards:
 
 Weights do not need to sum to 100; they are normalised. In the example above the
 chances are 70%, 25%, and 5%.
+
+## Chance
+
+A reward line can start with a chance: a number, a percent sign and a space. The line
+then runs on that share of redeems.
+
+```yaml
+rewards:
+  - "item: DIAMOND 1"                                    # every redeem
+  - "50% item: EMERALD 3"                                # half of redeems
+  - "0.5% broadcast: <gold>%player% found a rare drop!"  # 1 redeem in 200
+```
+
+Each line is rolled on its own for each redeem, apart from every other line, so two
+`50%` lines can both run, one of them, or neither. A chance works in `rewards:` and in
+the sets of `random-rewards:`, where it is rolled after its set is picked, for vouchers
+and codes. A line that loses its roll does not run; the redeem itself still counts, as
+it does when no line has a chance.
+
+The chance is above `0%` and at most `100%`, and can have decimals, such as `0.5%`.
+`100%` is the same as no chance. Any other value, or a chance written another way, such
+as `50%: item: DIAMOND 1` or `50 % item: DIAMOND 1`, fails the file on `/voucher reload`
+with an error that shows the form to use.
+
+To make several lines win or lose together, such as an item and the broadcast that
+announces it, put them in one set of [random rewards](#random-rewards) instead.
+
+The [reward preview](/docs/vouchers#reward-preview) shows a chance after each reward it
+lists, such as `3x Diamond (50% chance)`, and shows a random set that lists none and may
+give nothing as `a possible reward`.
 
 ## Graceful failure
 
