@@ -261,7 +261,8 @@ in the action bar; a refused `/voucher redeem` shows it in chat.
 To allow more, raise `burst` or `per-second` (each 1 to 100), set
 `redeem.rate-limit.enabled` to `false`, or grant `provouchers.bypass.rate-limit`. Ops have
 that permission by default, so test the limit with a non-op account. `/voucher reload`
-applies a change at once. See [redeem](/docs/config#redeem).
+applies a change at once, and each player keeps the redeems already counted against the
+new values. See [redeem](/docs/config#redeem).
 
 ### Why does a player see "Too many unknown codes"?
 
