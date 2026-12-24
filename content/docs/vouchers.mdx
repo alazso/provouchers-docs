@@ -51,7 +51,7 @@ random-rewards:
 | --- | --- | --- | --- |
 | `id` | string | file name | The unique voucher id. Lookups are case-insensitive. |
 | `display-name` | MiniMessage | file name | The item name. Omit it to keep a custom provider item's own name. |
-| `lore` | list of MiniMessage | empty | The item description lines. |
+| `lore` | list of MiniMessage | empty | The item description lines. A line can list the voucher's rewards: see [Rewards in the lore](#rewards-in-the-lore). |
 
 See [Items](/docs/items) for the `item:` section (material, custom provider items,
 custom model data, glow) and [Text and Placeholders](/docs/text) for what you can
@@ -80,13 +80,100 @@ different player holding the same item is rejected. `provouchers.bypass.owner`
 overrides this. Items given before `owner-only` was enabled (with no owner stamp)
 are not restricted.
 
+## Rewards in the lore
+
+A lore line can list the voucher's rewards. A line holding `%rewards%` lists the loot of
+`rewards:`, and a line holding `%random-rewards%` lists each set of `random-rewards:` with
+its share of the total weight, rounded to a whole percent:
+
+```yaml title="vouchers/mystery.yml"
+lore:
+  - "<gray>Right-click to open."
+  - ""
+  - "<gold>Always:"
+  - "%rewards%"
+  - "<gold>One of:"
+  - "<dark_gray>» <white>%random-rewards%"
+rewards:
+  - "command: crates give %player% vote 1"
+  - "item: DIAMOND 3"
+  - "50% currency: give 250"
+  - "xp: 30 levels"
+random-rewards:
+  - weight: 70
+    rewards:
+      - "item: GOLD_INGOT %random:1-3%"
+  - weight: 30
+    rewards:
+      - "item: EMERALD"
+      - "broadcast: <gold>%player% hit the rare reward!"
+```
+
+With the English messages, the lore reads:
+
+```text
+Right-click to open.
+
+Always:
+- 3x Diamond
+- 250 currency (50% chance)
+- 30 levels
+One of:
+» 70%: 1-3x Gold Ingot
+» 30%: 1x Emerald
+```
+
+- A line that is only the placeholder takes the format of the `reward-preview.line`
+  message, `<dark_gray>- <gray>{reward}` in English.
+- Any other line is repeated once for each reward, or for `%random-rewards%` once for each
+  set, with the entry where the placeholder stands, so you style the list in the voucher
+  file, as in `"<yellow>» <white>%rewards%"`.
+- Items, currency given, XP, ranks added, potion effects, vouchers and bundles are listed,
+  and a line with a [chance](/docs/rewards#chance) shows it. Commands, messages, broadcasts,
+  sounds and the other rewards that give no loot are never listed: write a lore line for
+  them yourself.
+- The listed loot of one random set shares its line, joined with ` + `. A set with no
+  listed loot shows as `a reward`, or `a possible reward` when every line in it has a
+  chance.
+- A placeholder with nothing to list (no listed loot in `rewards:`, or no
+  `random-rewards:` at all) leaves its line out, and `/voucher reload` notes it.
+- Put the two placeholders on separate lines. A line holding both lists only the one
+  written first, and `/voucher reload` notes it.
+- Write the line in quotes, since YAML cannot start a value with `%`.
+- The placeholders work in `lore:` only. In `display-name` or the `items:` map they show
+  as written, and `/voucher reload` notes it.
+- Writing `lore:` replaces the lore a [custom or captured item](/docs/items) already has,
+  so a voucher made with `/voucher fromhand` needs its lore written out to add a list.
+
+The phrases of the list are the `reward-preview` messages of the
+[language files](/docs/localization), so you can reword them. For example,
+`currency: "{amount} Gems"` names your currency, and `chance: "{reward}"` with
+`random-set: "{rewards}"` hides the odds. The names in the list are not in these messages
+and are not translated: a material is title-cased (`GOLD_INGOT` shows as `Gold Ingot`), a
+provider item shows its `provider:id`, an `@name` item its name title-cased rather than
+its `name:`, and a voucher or bundle its id title-cased. A `serialized:` item shows the
+`custom-item` message.
+
+<Callout>
+The list is written onto the item when it is given, in that player's language when
+`locale.per-player` is on. Changing the rewards or their wording does not update copies
+already given: they still redeem the current rewards, and once their list differs from
+the current one, they do not stack with copies given afterwards. Copies worded in
+different languages do not stack with each other either. Stash cards, shop listings and
+the menus always show the current list, except that the two-step confirm menu and
+`/voucher preview` hide it for a voucher with `item.hide-tooltip: true`.
+</Callout>
+
 ## Reward preview
 
 Players can left-click a held voucher to open a GUI listing its rewards (guaranteed
 loot, each random set with its chance, and the [chance](/docs/rewards#chance) of a line
 that has one), so they can see what it grants before
-redeeming. Non-loot rewards (commands, messages, sounds) are not shown. This is
-controlled by [`redeem.left-click-preview`](/docs/config#redeem), which is
+redeeming. Non-loot rewards (commands, messages, sounds) are not shown. Its heading,
+lines and empty text are the `reward-preview` messages. It lists only what the voucher's
+lore does not already [list](#rewards-in-the-lore) with `%rewards%` or
+`%random-rewards%`, and it shows the tooltip of a voucher with `item.hide-tooltip: true`.
+This is controlled by [`redeem.left-click-preview`](/docs/config#redeem), which is
 **experimental and off by default** while the preview is finished.
 
 ## Two-step confirmation

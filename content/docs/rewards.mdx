@@ -312,8 +312,9 @@ such as `night-vision`. A duration or level that holds a placeholder is checked 
 is filled in, except that a duration made of a whole `%random:a-b%` needs its unit after
 the placeholder (`%random:10-30%s`) and must not roll below 1, and a level made of a
 whole `%random:a-b%` must stay within 1 to 255; these fail at reload. The
-[reward preview](/docs/vouchers#reward-preview) lists an effect as, for example,
-"Speed II (2m)".
+[reward preview](/docs/vouchers#reward-preview) and the
+[`%rewards%` and `%random-rewards%` lore lines](/docs/vouchers#rewards-in-the-lore) list
+an effect as, for example, "Speed II (2m)".
 
 ### repair
 
@@ -432,7 +433,8 @@ reward value:
 | `%random:min-max:name%` | A **named** roll: the same name resolves to one shared value per redeem |
 
 (`%expiry%` is also available, but only in a voucher's display name and lore: see
-[Vouchers](/docs/vouchers#expiry).)
+[Vouchers](/docs/vouchers#expiry). `%rewards%` and `%random-rewards%` work only in a
+voucher's lore: see [Rewards in the lore](/docs/vouchers#rewards-in-the-lore).)
 
 The argument is inserted as text and is never read as one of these placeholders: an
 argument of `%random:9-9:k%` stays that text, so it cannot set a named roll another
@@ -526,9 +528,11 @@ with an error that shows the form to use.
 To make several lines win or lose together, such as an item and the broadcast that
 announces it, put them in one set of [random rewards](#random-rewards) instead.
 
-The [reward preview](/docs/vouchers#reward-preview) shows a chance after each reward it
-lists, such as `3x Diamond (50% chance)`, and shows a random set that lists none and may
-give nothing as `a possible reward`.
+The [reward preview](/docs/vouchers#reward-preview) and the
+[`%rewards%` and `%random-rewards%` lore lines](/docs/vouchers#rewards-in-the-lore) show a
+chance after each reward they list, such as `3x Diamond (50% chance)`, and show a random
+set that lists none and may give nothing as `a possible reward`. The words are the
+`reward-preview` messages of the [language files](/docs/localization).
 
 ## Graceful failure
 
