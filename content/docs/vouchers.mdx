@@ -84,7 +84,9 @@ are not restricted.
 
 A lore line can list the voucher's rewards. A line holding `%rewards%` lists the loot of
 `rewards:`, and a line holding `%random-rewards%` lists each set of `random-rewards:` with
-its share of the total weight, rounded to a whole percent:
+its share of the total weight as a whole percent. A share that a whole percent would show
+as `0%` or `100%` for a set that may or may not be picked shows two significant digits
+instead, such as `0.33%` and `99.67%`:
 
 ```yaml title="vouchers/mystery.yml"
 lore:
@@ -151,7 +153,8 @@ The phrases of the list are the `reward-preview` messages of the
 `random-set: "{rewards}"` hides the odds. The names in the list are not in these messages
 and are not translated: a material is title-cased (`GOLD_INGOT` shows as `Gold Ingot`), a
 provider item shows its `provider:id`, an `@name` item its name title-cased rather than
-its `name:`, and a voucher or bundle its id title-cased. A `serialized:` item shows the
+its `name:`, an effect its name title-cased (`speed` shows as `Speed`), and a voucher or
+bundle its id title-cased. A `serialized:` item shows the
 `custom-item` message.
 
 <Callout>
