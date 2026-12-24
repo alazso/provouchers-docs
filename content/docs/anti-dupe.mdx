@@ -13,9 +13,12 @@ Anti-dupe is chosen **per voucher**, because it trades off against stacking.
 
 Each voucher has a `stackable` flag:
 
-- **`stackable: true` (the default):** items carry only their voucher id, so they
-  stack freely (within a give and across gives) and are not dupe-tracked. Switching a
-  voucher to `stackable: true` also stops the check for the items it already gave.
+- **`stackable: true` (the default):** items carry no unique id and are not dupe-tracked.
+  Copies from one give stack together, and copies from separate gives stack only when they
+  come out identical: not when their name, lore or owner differs, and never with a
+  relative [`expiry`](/docs/vouchers#expiry) such as `30d`, which stamps each give's time.
+  Switching a voucher to `stackable: true` also stops the check for the items it already
+  gave.
 - **`stackable: false`:** each item is stamped with its own unique id at give time.
   On redeem that id is recorded; if an id is seen twice, the second redeem is a
   duplicate and is rejected. Because a unique id makes every item different, these

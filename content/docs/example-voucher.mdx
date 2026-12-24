@@ -21,6 +21,9 @@ A longer version of this file, with more options and comments, ships with the pl
 #    %player%              the redeemer's name
 #    %arg%                 the argument given to /voucher stashgive
 #    %random:1-5%          a random integer in the range
+#    %rewards%             lore only: a line for each item, currency given, XP,
+#                          rank added, effect, voucher and bundle in rewards
+#    %random-rewards%      lore only: a line for each random-rewards set, with its chance
 # =============================================================================
 
 # ---- Identity ---------------------------------------------------------------
@@ -30,6 +33,7 @@ lore:
   - "<gray>Right-click to redeem."
   - ""
   - "<dark_gray>A one-time reward."
+  # - "%rewards%"                 # a line for each loot reward (keep the quotes)
 
 # ---- Appearance: a material, or a custom / skull base -----------------------
 item:
