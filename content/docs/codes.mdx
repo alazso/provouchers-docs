@@ -178,11 +178,11 @@ These are not counted:
 The count is kept in memory on each server and a restart clears it; servers that share a
 database do not share it. `/voucher reload` applies a changed setting at once, and each
 player keeps the number of unknown codes they have already tried, counted against the new
-values: a longer `per` makes a waiting player wait longer, and a higher `unknown-codes`
-gives them the extra tries at once. To turn the limit off, for example for an event where
-players are meant to guess codes, set `redeem.code-guessing.enabled` to `false` and run
-`/voucher reload`. To exempt some players only, grant them
-`provouchers.bypass.code-guessing`.
+values: a longer `per` makes a waiting player wait longer, a higher `unknown-codes` gives
+them the extra tries at once, and no player waits longer than the new values allow. To
+turn the limit off, for example for an event where players are meant to guess codes, set
+`redeem.code-guessing.enabled` to `false` and run `/voucher reload`. To exempt some
+players only, grant them `provouchers.bypass.code-guessing`.
 
 A player's own `/voucher redeem` also counts toward the redeem rate limit,
 `redeem.rate-limit` (see [redeem](/docs/config#redeem)), together with their right-clicks
