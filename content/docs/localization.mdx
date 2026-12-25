@@ -47,18 +47,20 @@ locale:
   uses `default`.
 - **`per-player: false`** serves `default` to everyone.
 
-Any key you leave out of a translation falls back to the `default` language's file, then
-to English, so a partial translation never shows a blank line. Editing or adding a
+With `per-player` on, a key a player's language file leaves out comes from the file of the
+same language without its region (`pt.yml` for `pt_br`) when there is one, then from the
+`default` language's file. A key the `default` language's file leaves out comes from
+English, so a partial translation never shows a blank line. Editing or adding a
 `lang/<code>.yml` is picked up by `/voucher reload`; changing the `locale` settings needs
 a restart. A language file that is not valid YAML is reported at startup and by
 `/voucher reload` with its line and column, and a reload keeps the messages that language
 had until the file is fixed.
 
 An update never overwrites a language file already in `lang/`, so a key the update adds
-shows from the `default` language's file, or in English from the English file inside the
-plugin when that file lacks it too, until your file has it. To take the updated bundled
-translation instead, move your copy out of `lang/` and restart: a missing bundled file is
-written again on startup.
+shows from the next file in that order that has it, or in English from the English file
+inside the plugin, until your file has it. To take the updated bundled translation
+instead, move your copy out of `lang/` and restart: a missing bundled file is written
+again on startup.
 
 ## Per-voucher messages
 

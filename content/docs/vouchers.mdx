@@ -84,9 +84,7 @@ are not restricted.
 
 A lore line can list the voucher's rewards. A line holding `%rewards%` lists the loot of
 `rewards:`, and a line holding `%random-rewards%` lists each set of `random-rewards:` with
-its share of the total weight as a whole percent. A share that a whole percent would show
-as `0%` or `100%` for a set that may or may not be picked shows two significant digits
-instead, such as `0.33%` and `99.67%`:
+its share of the total weight as a whole percent:
 
 ```yaml title="vouchers/mystery.yml"
 lore:
@@ -125,6 +123,12 @@ One of:
 » 30%: 1x Emerald
 ```
 
+A share below 1% shows two significant digits, such as `0.33%`, and a share above 99%
+shows 100% minus the share of the other sets, which is first rounded to two significant
+digits, such as `99.67%` beside `0.33%`. So a set that may or may not be picked never
+shows as `0%` or `100%`. A share never shows below `0.0001%`, nor the share beside it
+above `99.9999%`.
+
 - A line that is only the placeholder takes the format of the `reward-preview.line`
   message, `<dark_gray>- <gray>{reward}` in English.
 - Any other line is repeated once for each reward, or for `%random-rewards%` once for each
@@ -158,12 +162,13 @@ bundle its id title-cased. A `serialized:` item shows the
 `custom-item` message.
 
 <Callout>
-The list is written onto the item when it is given, in that player's language when
-`locale.per-player` is on. Changing the rewards or their wording does not update copies
-already given: they still redeem the current rewards, and once their list differs from
-the current one, they do not stack with copies given afterwards. Copies worded in
-different languages do not stack with each other either. Stash cards, shop listings and
-the menus always show the current list, even for a voucher with `item.hide-tooltip: true`.
+The list is written onto the item when it is given, in the receiving player's language
+when `locale.per-player` is on and `lang/` has a file for it, otherwise in
+`locale.default`. Changing the rewards or their wording does not update copies already
+given: they still redeem the current rewards, and once their list differs from the current
+one, they do not stack with copies given afterwards. Copies worded in different languages
+do not stack with each other either. Stash cards, shop listings and the menus always show
+the current list, even for a voucher with `item.hide-tooltip: true`.
 </Callout>
 
 ## Reward preview
