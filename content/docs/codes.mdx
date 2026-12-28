@@ -40,7 +40,7 @@ effects:
 | `enabled` | boolean | `true` | Set `false` to keep the code loaded but refuse every redeem with `code.disabled`. |
 | `max-uses` | integer | `-1` | Global redemption cap across all players. `-1` means unlimited. |
 | `uses-per-player` | integer | `1` | How many times a single player may redeem it. |
-| `expiry` | string | `""` | Use an absolute ISO-8601 instant (see the note below). |
+| `expiry` | string | `""` | Use an absolute date or instant, not a relative duration. See [Expiry](#expiry). |
 | `conditions` | list | empty | See [Conditions](/docs/conditions). |
 | `rewards` | list | empty | See [Rewards](/docs/rewards). |
 | `random-rewards` | list | empty | Weighted "pick one" rewards. |
@@ -263,9 +263,12 @@ for the field details. The firework never deals damage.
 ## Expiry
 
 <Callout type="warn">
-Unlike voucher items, a code has no per-item give time. Use an **absolute**
-ISO-8601 instant (`2026-12-31T23:59:59Z`) for code expiry. A relative duration
-(`30d`) is not measured from a meaningful start point for codes.
+Unlike voucher items, a code has no per-item give time. Write its expiry as an
+**absolute** moment: a date (`2026-12-31`), a date-time, or an ISO-8601 instant
+(`2026-12-31T23:59:59Z`). A redeem counts a relative duration from the moment of the
+redeem, so a positive one, such as `30d`, never expires the code, and one of zero or
+less, such as `0d`, makes `/voucher redeem` refuse the code as expired every time.
+`/voucher reload` warns about both, without stopping the file from loading.
 </Callout>
 
 ## Tab completion

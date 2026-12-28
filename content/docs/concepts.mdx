@@ -48,7 +48,9 @@ plugins/ProVouchers/
 - Files load sorted by name, every uppercase letter before every lowercase one, so when
   two files define the same voucher id or code, the file whose name sorts last wins
   (`a.yml` over `B.yml`) after a full `/voucher reload` or a restart. `/voucher reload <id>`
-  lets the file it reloads win until the next full reload. A file whose name starts with
+  lets the file it reloads win until the next full reload. `/voucher reload` names each
+  voucher or bundle file it does not load for this reason (see
+  [Voucher ids](/docs/vouchers#voucher-ids)). A file whose name starts with
   a dot, such as the `._name.yml` files macOS writes beside copied files, is not loaded.
 - After editing any file, run `/voucher reload`. There is no need to restart.
 

@@ -23,7 +23,7 @@ remove names with [`command-aliases`](/docs/config#command-aliases) in `config.y
 | `/voucher list` | `provouchers.list` | admin | List loaded vouchers, the code count and loaded bundles. |
 | `/voucher reload [id]` | `provouchers.reload` | admin | Reload all voucher, code and bundle files, or just one by id, reporting per-file errors. |
 | `/voucher resetuses <id> [player]` | `provouchers.resetuses` | admin | Clear the recorded use counters for a voucher or code, for one player or everyone. |
-| `/voucher import crazyvouchers` | `provouchers.import` | admin | Import CrazyVouchers configs as ProVouchers voucher files. |
+| `/voucher import crazyvouchers` | `provouchers.import` | admin | Import CrazyVouchers configs as ProVouchers voucher and code files. See [Switching from CrazyVouchers](/docs/switching-from-crazyvouchers). |
 | `/voucher fromhand <id>` | `provouchers.fromhand` | admin | Capture the held item as a new voucher file, behind a confirm GUI. |
 | `/voucher gencodes <batch> <amount> [template]` | `provouchers.gencodes` | admin | Generate unique codes into a new code file. |
 | `/voucher doctor` | `provouchers.doctor` | admin | Print a diagnostic health report (storage, integrations, shop, content, locale). |
@@ -188,23 +188,21 @@ is tab-completed from the plugins whose data is present. **CrazyVouchers** is bu
 in; the importer is a [pluggable framework](https://github.com/alazso/provouchers)
 so more sources can be added.
 
-For CrazyVouchers it reads both **vouchers** (modern per-file and the legacy
-`vouchers.yml`) and **codes** (modern per-file and the legacy `codes.yml`), and
-writes each as a ProVouchers file: legacy `&` color codes convert to MiniMessage,
-`{player}` and `{arg}` become `%player%` and `%arg%`, give-items (including their
-enchantments, damage, and trim) become [defined items](/docs/vouchers#defined-items),
-and commands, random and chance commands, sounds, fireworks, heads, cooldowns,
-world whitelists, usage limiters, permission whitelists, required placeholders, dye
-colors, the enabled toggle, and item models map to their ProVouchers equivalents.
-A disabled CrazyVouchers code keeps its `enabled: false`, and a code's own sound and
-firework become its [redeem effects](/docs/codes#redeem-effects). Existing ids are
-never overwritten.
+For CrazyVouchers it reads the vouchers and codes in `plugins/CrazyVouchers`, from the
+layout that `settings.file-system` in its `config.yml` selects: the `vouchers` and `codes`
+folders for `MULTIPLE` (the default), or `vouchers.yml` and `codes.yml` for `SINGLE`. It
+writes each as a file in
+`plugins/ProVouchers/vouchers` or `plugins/ProVouchers/codes`, and skips every voucher id
+and code ProVouchers already has, so it never overwrites a file. A voucher or code whose
+access, limits or rewards ProVouchers cannot match exactly is written with
+`enabled: false`, and a line starting with `held for review:` names each reason.
 
-Every key with no ProVouchers equivalent is **reported, never silently dropped**,
-so a migration can be audited completely: preview-only visuals (display damage and
-trim), tooltip/item-model components, blacklist permissions, item enchantments, and
-the like each produce a line in the result. The full report is printed without
-truncation. Review the imported files, then adjust and `/voucher reload`.
+Every key with no ProVouchers equivalent is **reported, never silently dropped**, and the
+full report is printed without truncation. When the import wrote anything, it reloads the
+voucher, code and bundle files and lists the reload errors with their count, as
+`/voucher reload` does. See
+[Switching from CrazyVouchers](/docs/switching-from-crazyvouchers) for every hold reason,
+how each setting converts, and a checklist for moving a server over.
 
 ### resetuses
 

@@ -114,6 +114,9 @@ anything about *who* redeemed *what*.
 | `rate_limited` | Right-clicks on a voucher and `/voucher redeem` attempts that the redeem rate limit refused. |
 | `code_limits_reached` | Players reaching the unknown-code limit of `/voucher redeem`. A player counts once until their whole allowance of unknown codes is back, not for each code refused while they wait. |
 | `shop_purchases` | Completed voucher shop purchases. A refused or refunded purchase is not counted. |
+| `imports_run` | [`/voucher import crazyvouchers`](/docs/switching-from-crazyvouchers) runs that found the `plugins/CrazyVouchers` folder, including a run that imported nothing. |
+| `definitions_imported` | Vouchers and codes those runs wrote. A voucher or code the import skipped is not counted. |
+| `definitions_held` | Vouchers and codes of `definitions_imported` written with `enabled: false` for review, each counted once, however many `held for review:` lines name it. |
 | `placeholder_requests` | Requests for ProVouchers' placeholders. |
 | `placeholders_requested` | Which placeholder names were asked for since the server started (`cooldown`, `cooldown_seconds`, `uses`, `uses_left`, `stash`, `total`, `total_left`), never the voucher ids in them. |
 

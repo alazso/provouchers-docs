@@ -227,10 +227,16 @@ rewards:
 
 ### My voucher expired the moment I gave it.
 
-You probably put a relative duration on a **code** (`expiry: "30d"`). Codes have no
-per-item give time, so use an absolute ISO instant for code expiry
-(`2026-12-31T23:59:59Z`). On voucher **items**, `30d` works and is measured from
-the give time. See [Voucher expiry](/docs/vouchers#expiry).
+Check its `expiry`. On a voucher **item**, a relative duration such as `30d` is counted
+from the give time, so the item expires at once only when its expiry is a date or instant
+already past, or a duration of zero or less, such as `0d`. See
+[Voucher expiry](/docs/vouchers#expiry).
+
+A **code** has no give time, so a redeem counts a relative duration from the moment of the
+redeem: `30d` never expires the code, and `0d` or less makes `/voucher redeem` refuse it
+as expired every time. Write a code's expiry as a date such as `2026-12-31`, a date-time,
+or an ISO-8601 instant. `/voucher reload` warns about a relative duration on a code. See
+[code expiry](/docs/codes#expiry).
 
 ### Do cooldowns survive a restart?
 
@@ -354,7 +360,11 @@ not.
 
 ### Can I import from CrazyVouchers?
 
-Yes. Run `/voucher import crazyvouchers`. It reads CrazyVouchers vouchers and codes, in
-the per-file layout and in the legacy `vouchers.yml` and `codes.yml`, and writes each as
-a ProVouchers file. Existing ids are never overwritten, and every key with no
-ProVouchers equivalent is listed in the report. See [import](/docs/commands#import).
+Yes. Run `/voucher import crazyvouchers`. It reads the vouchers and codes of the layout
+CrazyVouchers loads (the per-file folders, or `vouchers.yml` and `codes.yml`, as
+`settings.file-system` in its `config.yml` selects) and writes each as a ProVouchers file. It skips every
+voucher id and code ProVouchers already has, so it never overwrites a file. A voucher or
+code it cannot match exactly is imported with `enabled: false` and a `held for review:`
+line naming the reason, and every key with no ProVouchers equivalent is listed in the
+report. See [Switching from CrazyVouchers](/docs/switching-from-crazyvouchers) for the
+review, how each setting converts, and a checklist for moving a live server over.
