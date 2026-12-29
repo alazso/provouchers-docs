@@ -49,7 +49,7 @@ item:
     unbreaking: 3
   damage: 50             # durability damage
   unbreakable: true      # never loses durability
-  trim:                  # armor only
+  trim:                  # helmet, chestplate, leggings, boots or wolf armor
     material: quartz
     pattern: sentry
   item-model: "minecraft:diamond_chestplate"   # modern model selector (1.21.4+)
@@ -67,9 +67,10 @@ Real enchantments glint on their own, so `glow` is only needed on an item withou
 them. `item-model` is the successor to custom model data; set whichever your
 resource pack uses.
 
-`color` dyes leather armor, tints a potion, or colors a filled map; it is ignored
-on any other material. The value is a named color (`red`, `lime`, `light_blue`, ...),
-a `#RRGGBB` hex string, or an `r,g,b` triple (`255,85,85`).
+`color` dyes leather armor and wolf armor, tints a potion or tipped arrow, or colors
+a filled map; it is ignored on any other material. The value is a named color
+(`red`, `lime`, `aqua`, ...), a `#RRGGBB` hex string, or an `r,g,b` triple
+(`255,85,85`).
 
 ## Custom model data
 

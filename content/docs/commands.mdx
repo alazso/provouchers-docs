@@ -194,9 +194,9 @@ folders for `MULTIPLE` (the default), or `vouchers.yml` and `codes.yml` for `SIN
 writes each as a file in
 `plugins/ProVouchers/vouchers` or `plugins/ProVouchers/codes`, and skips every voucher id
 and code ProVouchers already has, so it never overwrites a file. A voucher or code whose
-access, limits, rewards, item or sounds ProVouchers cannot match exactly, or that
-CrazyVouchers 6.0.2 does not load, is written with `enabled: false`, and a line starting
-with `held for review:` names each reason.
+access, limits, rewards, item or sounds ProVouchers cannot match exactly, that
+CrazyVouchers 6.0.2 does not load, or that has a key the import cannot read, is written
+with `enabled: false`, and a line starting with `held for review:` names each reason.
 
 Every key with no ProVouchers equivalent is **reported, never silently dropped**, and the
 full report is printed without truncation. When the import wrote anything, it reloads the
