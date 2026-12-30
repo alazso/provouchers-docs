@@ -26,12 +26,20 @@ spaces around them.
   each code `plugins/ProVouchers/codes/<id>.yml`.
 - **The id.** The CrazyVouchers file name without `.yml`, or the entry name in
   `vouchers.yml` or `codes.yml`, in lower case, with each character other than `a-z`,
-  `0-9`, `_` and `-` turned into `_`.
+  `0-9`, `_` and `-` turned into `_`. An entry whose name holds a dot, such as `vip.rank`,
+  is a voucher or code of its own, `vip_rank`, as CrazyVouchers reads it. Each entry is
+  read from its own keys alone, so `vip.rank` or `vip.options` changes nothing in an entry
+  `vip`.
 - **What it skips.** A voucher whose id ProVouchers already has, and a code whose id or
   code text it already has, so it never overwrites a file.
+- **A file it cannot write.** When it cannot finish writing a file, such as on a full
+  disk, it deletes the part it wrote, so no voucher or code loads without its limits and
+  conditions, and lists the voucher or code as skipped with `could not write file` and the
+  reason. The next import writes it again.
 - **The reload.** When it wrote anything, it reloads the voucher, code and bundle files,
-  so each imported voucher and code that is not held for review is live as soon as the
-  import ends.
+  so each imported voucher and code is live as soon as the import ends, unless it is held
+  for review or is a code disabled in CrazyVouchers, which imports with `enabled: false`
+  (see [How fields convert](#how-fields-convert)).
 
 ### Reading the report
 
@@ -97,7 +105,8 @@ Most fixes edit the ProVouchers file the import wrote.
 | On a voucher, `has-argument: true`. CrazyVouchers fills `{arg}` from the argument of `/crazyvouchers give`, while `/voucher give` takes none, so `%arg%` is empty when the voucher is redeemed. | Deliver the voucher with `/voucher stashgive <player> <id> <amount> <argument>`, which fills `%arg%` when the player claims it from `/stash`, or make one voucher for each value, with the value in place of `%arg%`. Remove `has-argument`, which does nothing on a voucher. |
 | `{arg}` or `%arg%` in a converted line of a voucher. In the name or lore, CrazyVouchers fills `{arg}` from `/crazyvouchers give`; in any other line of a voucher without `has-argument`, it leaves `{arg}` as written, and it never fills `%arg%`. The import writes `{arg}` as `%arg%`, which is empty in the name and lore and in those other lines. | Replace `%arg%` in the name and lore with the text it should show, since `%arg%` has a value only in rewards. In a reward, replace it, or deliver the voucher with `/voucher stashgive` and an argument. |
 | On a code, no `code` value, or a blank one. CrazyVouchers never redeems it, while ProVouchers would take the file id as the code. | Set `code:` to the text players type, or delete the file. |
-| `chance-commands`. They become the first sets of `random-rewards`, one for each line, but CrazyVouchers 6.0.2 never runs them, though earlier versions did. | Delete those sets to pay out as CrazyVouchers 6.0.2 did, or keep them on purpose. |
+| `chance-commands`. They become the first sets of `random-rewards`, one for each line other than those of the next row. CrazyVouchers 6.0.2 never runs them, though earlier versions did. | Delete those sets to pay out as CrazyVouchers 6.0.2 did, or keep them on purpose. |
+| A `chance-commands` line with a chance of 0 or below, such as `0 say never`. A `random-rewards` set takes only a weight above 0, so the line is not written, and its hold line names it. | CrazyVouchers 6.0.2 never runs it either, so release it as it is. If the command should run now, add it to `random-rewards` as a set with a weight above 0. |
 | A `random-commands` entry with no commands, while another entry of the same kind, weighted or without a weight, has commands. It is not written, so those entries run more often than in CrazyVouchers. The line names the entry's key and weight. A weighted entry is not held for this when two or more entries without a weight have commands, since the import then pairs it with each of them, or when the weights add up to infinity. | Accept the new odds, or, for a weighted entry, add a set to `random-rewards` with the weight the line names. A set needs at least one reward, so give it one of no value, such as a `message:` line. For an entry without a weight, give it a command in CrazyVouchers that gives nothing, such as one that sends the player a message, and [import it again](#importing-again). |
 | A `random-commands` entry whose weight is `.nan`, or, on a code, 0 or below and not -1. CrazyVouchers never draws such an entry, so the import does not write it. On a code, only -1, or a weight that is missing or not a number, marks an entry without a weight (see [Weights](#weights)). | If it was meant to be drawn, copy its commands from the CrazyVouchers file into a `random-rewards` set with a weight above 0, or, where the import paired the entries, into one set for each entry without a weight, as [Random commands](#random-commands) shows. Otherwise release it as it is. |
 | `random-commands` with two or more entries without a weight that, with the weighted entries, make more than 100 pairs. The import writes one `random-rewards` set for each pair (see [Random commands](#random-commands)) and at most 100 sets, so it writes no `random-commands` entry, weighted or not. | Cut the entries in CrazyVouchers until the entries without a weight times the weighted entries make 100 or fewer, and [import it again](#importing-again), or write the draw yourself in `random-rewards`. |
@@ -108,7 +117,7 @@ Most fixes edit the ProVouchers file the import wrote.
 | A command that holds `{world}`, `{x}`, `{y}`, `{z}` or `{prefix}`, which CrazyVouchers fills in every command it runs, or, on a voucher whose `whitelist-permission` is on and lists a permission and whose `blacklist-permission` is off, `{permission}`, which CrazyVouchers fills with the permission that let the player through. ProVouchers leaves them as written. | Replace `{permission}` with the permission itself. ProVouchers fills no world, position or prefix in a command, so write the command without the others. |
 | A `limiter` that is on with only the older `limit` key and no `amount`. CrazyVouchers 6.0.2 reads only `amount`. | Set `uses-per-player` to the limit for each player, and `max-uses` for a limit on the whole server. |
 | A `limiter` that is on with an `amount` of 0 or below, with neither `amount` nor `limit`, or with an `amount` that is not a whole number as CrazyVouchers reads one, such as `'three'`, `2.5` or `' 3'`, which reads as 0 (see [How fields convert](#how-fields-convert)). | Set the limit you want with `uses-per-player` and `max-uses`. See below for what CrazyVouchers did with each amount. |
-| A key that is empty or ends in a dot, such as `''`, `.` or `'sword.'`, and has a value. The import cannot read such a key, so it writes the voucher or code without it, and the line names the key, and the section it is in when that is not the top of the voucher or code, such as `the key 'sword.' under items`. | Look up what the key holds in the CrazyVouchers file. If it matters, write it in the ProVouchers file, such as an `items` entry as a [defined item](/docs/vouchers#defined-items) with an `item: @<name>` reward, or rename the key in CrazyVouchers and [import it again](#importing-again). Then release it. |
+| A key that is empty or ends in a dot, such as `''`, `.` or `'sword.'`, and has a value. The import cannot read such a key, so it writes the voucher or code without it, and the line names the key, and the section it is in when that is not the top of the voucher or code, such as `the key 'sword.' under items`. In `vouchers.yml` or `codes.yml`, such a key holds only the entry it is in, so one inside `vip.rank` holds `vip_rank` and not `vip`. | Look up what the key holds in the CrazyVouchers file. If it matters, write it in the ProVouchers file, such as an `items` entry as a [defined item](/docs/vouchers#defined-items) with an `item: @<name>` reward, or rename the key in CrazyVouchers and [import it again](#importing-again). Then release it. |
 | No rewards at all, so a redeem would give nothing. The `sound:` lines the import writes for a second and later sound do not count. | Add rewards, or delete the file. |
 
 CrazyVouchers 6.0.2 compares a player's redeem count with the limiter's `amount`, but
@@ -182,7 +191,7 @@ table, a line means a `!` line in the import report.
 | `options.whitelist-worlds`, code | Refuses the code inside the listed worlds. | Held for review, with no `world` condition. |
 | `options.permission.blacklist-permission` | Refuses a player who has any listed permission. | Held for review, with no condition. |
 | `has-argument`, voucher | Fills `{arg}` from the argument of `/crazyvouchers give`. | `has-argument: true`, which does nothing on a voucher. Held for review. |
-| `options.required-placeholders`, voucher | Refuses a player unless each PlaceholderAPI placeholder equals its value, and sends `options.required-placeholders-message`. | A `papi` condition with `operator: equals` for each, with that message as its `deny` text. |
+| `options.required-placeholders`, voucher | Refuses a player unless each PlaceholderAPI placeholder equals its value exactly, letter case included, and sends `options.required-placeholders-message`. It checks them only while PlaceholderAPI is enabled. An entry whose key holds a dot, such as `vip.rank`, is one entry. When two or more entries name one placeholder, it checks only the value of the last of them. | A `papi` condition with `operator: equals` for each placeholder, with the value of the last entry that names it, and that message as its `deny` text. Each earlier entry for the same placeholder with another value is not imported, and a line names it. The condition ignores letter case. Without PlaceholderAPI it compares the placeholder as written, so it refuses every player: keep PlaceholderAPI installed. The import prints no line for these two differences. |
 | `options.required-placeholders`, code | Never checks it. | Nothing, with a line. |
 | `options.case-sensitive`, code | Matches the typed code by case while it is on. | `case-sensitive: true`. |
 | `options.sound` (`toggle`, `sounds`, `volume`, `pitch`) | Plays every listed sound on redeem, each with the one volume and pitch. | The first sound as `effects.sound`, and each other one as a `sound:` line in `rewards`. See [Sounds and fireworks](#sounds-and-fireworks). |
@@ -573,6 +582,12 @@ that one with weight 1 when it has commands, and prints a line naming it.
 - **A message written as a list**, in `options.message`,
   `options.whitelist-worlds.message` or `options.required-placeholders-message`, imports
   as its lines joined with `<newline>`, as CrazyVouchers shows them.
+- **`{prefix}` in a message.** CrazyVouchers fills `{prefix}` with its prefix in
+  `options.message`, `options.whitelist-worlds.message` and
+  `options.required-placeholders-message`. The import removes it from each of these that
+  it writes, so the message shows without the prefix, and one line for the voucher or code
+  names each message it removed it from. Write the prefix text into the message if it
+  should keep it.
 - **`{arg}` on a code.** In a code's `commands`, `random-commands` and `options.message`,
   CrazyVouchers fills `{arg}` with the code the player typed, so the import writes the
   code's `code` value in its place, as written, color codes such as `&d` included. On a
@@ -666,7 +681,9 @@ The report's warnings end with three lines about what no import carries over:
 - **Tokens ProVouchers does not fill.** Each text the import writes that holds `{world}`,
   `{x}`, `{y}`, `{z}`, `{prefix}` or `{permission}` gets a `!` line naming them, since they
   stay as written. `{prefix}` in a `two-step-authentication-message` is not named, since
-  ProVouchers fills it there, and neither is a token a command is held for.
+  ProVouchers fills it there, and neither is a token a command is held for. The `{prefix}`
+  the import removes from a message gets a line of its own (see
+  [Commands, messages and arguments](#commands-messages-and-arguments)).
 - **Messages CrazyVouchers shows as written.** An `options.message` written in
   CrazyVouchers with `{random:min-max}`, `%random:min-max%` or `%player%`, or on a code
   `%arg%`, gets a line, since CrazyVouchers shows them as written, while ProVouchers fills
@@ -757,10 +774,10 @@ Lines about items, heads, sounds and fireworks (see [Items](#items)):
    offline players too.
 2. **Keep players off the server until step 9 is done.** The import goes live as soon as
    it ends: every player with `provouchers.redeem`, which every player has by default, can
-   then redeem with `/voucher redeem` each imported code that is not held, including the
-   codes already used up in CrazyVouchers. Turn on the whitelist with only your test
-   account on it, or deny `provouchers.redeem` to the default group and grant it to your
-   test account.
+   then redeem with `/voucher redeem` each imported code that is not held or disabled in
+   CrazyVouchers, including the codes already used up in CrazyVouchers. Turn on the
+   whitelist with only your test account on it, or deny `provouchers.redeem` to the default
+   group and grant it to your test account.
 3. **Back up** `plugins/CrazyVouchers` and `plugins/ProVouchers`.
 4. **Swap the plugins and run the import.** The import reads only the files in
    `plugins/CrazyVouchers`, so CrazyVouchers itself does not need to run. Stop the server,
@@ -843,7 +860,19 @@ in one draw with the weighted entries, so a redeem ran only one of them.
 wrote with several sounds plays only the first, and a head it wrote from a player name
 shows no skin. `/voucher reload` does not report these either. An item it wrote
 from `nexo@ticket` is a material ProVouchers cannot load, which `/voucher reload`
-reports.
+reports. It wrote a `chance-commands` line whose chance is 0 or below as a weight
+ProVouchers refuses, so that file does not load, which `/voucher reload` reports too.
+
+That import left out a `required-placeholders` entry whose key holds a dot, such as
+`vip.rank`, so the voucher has no condition for it, and wrote a `papi` condition for each
+entry, so a voucher with two entries that check one placeholder for values that differ in
+more than letter case refuses every player. It also split each entry name of
+`vouchers.yml` and `codes.yml` at its dots. Entries such as `vip.rank` and `vip.gold`
+became one voucher or code `vip`: unless `vip` is an entry too, delete its `vip.yml` and
+run `/voucher reload` once the import writes `vip_rank` and `vip_gold`. A later entry
+such as `vip.options` replaced the `options` of an entry `vip`, so `vip` could import
+without its limits and conditions: import it again. `/voucher reload` reports none of
+these.
 
 To import vouchers or codes again, whether an earlier import wrote them or you changed them
 in CrazyVouchers:
