@@ -57,6 +57,27 @@ See [Items](/docs/items) for the `item:` section (material, custom provider item
 custom model data, glow) and [Text and Placeholders](/docs/text) for what you can
 put in `display-name` and `lore`.
 
+### Voucher ids
+
+A voucher's id is its `id:` key, or its file name without `.yml` when the file sets
+none. Ids are compared ignoring case, so `Crate_Key` and `crate_key` are one voucher.
+
+When two files in `vouchers/` have the same id, such as when one file's `id:` key names
+the other file's id, or when the two ids differ only in case, only one of them loads: the
+file whose name sorts last, by character code, so every uppercase letter sorts before
+every lowercase one. `/voucher reload` and the load at startup report every file that did
+not load with an error that names the file loaded instead. For example, when
+`starter.yml` sets `id: welcome`:
+
+```text
+starter.yml: not loaded, as welcome.yml has the same voucher id
+```
+
+`/voucher reload <id>` loads the file it names even when another file defines the same
+voucher id. When the voucher it replaces came from another file that still defines that
+id, it reports
+`<file>: loaded in place of <other file>, which has the same voucher id`.
+
 ## Flags
 
 | Key | Type | Default | What it does |
@@ -79,6 +100,17 @@ redeemed at all.
 different player holding the same item is rejected. `provouchers.bypass.owner`
 overrides this. Items given before `owner-only` was enabled (with no owner stamp)
 are not restricted.
+
+**Arguments.** A voucher's `%arg%` has a value only when the voucher is claimed from a
+Stash card that `/voucher stashgive <player> <id> <amount> <argument>` queued with an
+argument. When a player redeems the voucher item in their hand, `%arg%` is always empty.
+`/voucher reload` notes each voucher whose rewards or `discord-webhooks` payload
+templates use `%arg%`, without stopping it from loading. The note calls the item in
+hand a held voucher:
+
+```text
+crate_key.yml: uses %arg%, which is always empty when a held voucher is redeemed; only a Stash card from /voucher stashgive with an argument fills it
+```
 
 ## Rewards in the lore
 
@@ -211,7 +243,7 @@ Play a sound and/or a firework on a successful redeem:
 effects:
   sound: "minecraft:entity.player.levelup 1 1"   # key [volume] [pitch]
   firework:
-    colors: [ YELLOW, "#FF8A00" ]   # named colors or #RRGGBB hex
+    colors: [ YELLOW, "#FF8A00" ]   # named colors, "#RRGGBB" hex or "r,g,b"
     fade: [ RED ]                   # optional fade colors
     type: BALL                      # BALL | BALL_LARGE | STAR | BURST | CREEPER
     power: 0                        # 0 detonates at the player, up to 2 to fly
@@ -375,9 +407,10 @@ lore:
 ```
 
 <Callout>
-For **codes** there is no per-item give time, so prefer an absolute ISO instant.
-A relative duration on a code is measured from when it is checked and will not
-expire as you expect.
+For **codes** there is no per-item give time, so use a date, a date-time or an ISO
+instant. A relative duration on a code is counted from each redeem, so `30d` never
+expires and `0d` is always expired, and `/voucher reload` warns about both. See
+[code expiry](/docs/codes#expiry).
 </Callout>
 
 ## Rewards and conditions

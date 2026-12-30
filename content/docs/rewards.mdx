@@ -450,7 +450,8 @@ count, such as `%random:-9223372036854775808-100%`, fails its reward with a mess
 In an `effect` duration the unit follows the placeholder: `%random:10-30%s`.
 
 The curly-brace forms (`{player}`, `{arg}`, `{random:min-max}`) are deprecated but
-still work; `/voucher reload` warns when a file uses them.
+still work; `/voucher reload` warns when a file uses them, outside the node of a
+`permission` condition, which is checked exactly as written.
 
 ```yaml
 rewards:
@@ -474,8 +475,9 @@ rewards:
 Each distinct name has its own value, and unnamed rolls stay independent. The value
 is cached only for the duration of a single redeem.
 
-`%player%` and PlaceholderAPI placeholders (`%vault_eco_balance%`, and so on)
-both work; see [Text and Placeholders](/docs/text) for the resolution order.
+`%player%` works in every reward, and PlaceholderAPI placeholders (`%vault_eco_balance%`,
+and so on) in text such as `message`, `broadcast` and `discord`, but not in `command` or
+`player-command`; see [Text and Placeholders](/docs/text) for the resolution order.
 
 ## Random rewards
 

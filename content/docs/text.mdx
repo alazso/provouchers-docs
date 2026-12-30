@@ -96,7 +96,8 @@ ProVouchers also provides placeholders of its own to other plugins, such as a pl
 cooldown or uses left for a scoreboard; see [Placeholders](/docs/placeholders).
 
 The older curly-brace forms (`{player}`, `{arg}`, `{random:min-max}`) still work but
-are deprecated; `/voucher reload` warns when a voucher or code file uses them.
+are deprecated; `/voucher reload` warns when a voucher or code file uses them, outside
+the node of a `permission` condition, which is checked exactly as written.
 
 ## When there is no resource pack
 

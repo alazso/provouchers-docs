@@ -74,8 +74,9 @@ how many cards are waiting in a player's Stash, for a scoreboard or a tab list. 
 
 A claim runs the voucher's [conditions](/docs/conditions) and fires the redeem events,
 then grants its rewards and [effects](/docs/vouchers#redeem-effects). It applies **no
-cooldown, use limit, or game-mode check**: the Stash entry is itself the one-time token,
-removed atomically before the grant so a reward is claimed at most once. A card claims
+cooldown, use limit, game-mode check, `expiry` or `active-from`**: the Stash entry is
+itself the one-time token, removed atomically before the grant so a reward is claimed at
+most once. A voucher past its expiry, or not active yet, can still be claimed. A card claims
 exactly the deliveries it showed, so a delivery that arrives while the menu is open
 stays queued. If a claim is refused or the player logs out before the grant, the
 entries go back into the Stash unchanged. A voucher that is `unredeemable` or
@@ -84,7 +85,8 @@ entries go back into the Stash unchanged. A voucher that is `unredeemable` or
 <Callout>
 Claiming is intentionally lighter than redeeming a held voucher. The decision to grant
 the reward was already made when it was stashed, so the per-item controls (cooldown,
-`max-uses`, two-step) do not re-apply on claim. The voucher's `conditions` still do.
+`max-uses`, two-step, `expiry`, `active-from`) do not re-apply on claim. The voucher's
+`conditions` still do.
 </Callout>
 
 ## Expiry

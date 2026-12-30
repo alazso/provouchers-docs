@@ -36,6 +36,20 @@ A commented `bundles/example.yml` is saved when missing. `/voucher reload` loads
 bundles after the vouchers and codes, and `/voucher reload <id>` reloads one bundle file.
 `/voucher list` lists the bundles, and `/voucher doctor` counts them.
 
+A bundle has no `id:` key, so two bundle files share an id only when their names differ
+only in case, such as `Starter.yml` and `starter.yml`. Only one of them loads: the file
+whose name sorts last, by character code, so every uppercase letter sorts before every
+lowercase one. `/voucher reload` and the load at startup report the other file with an
+error that names the file loaded instead:
+
+```text
+Starter.yml: not loaded, as starter.yml has the same bundle id
+```
+
+`/voucher reload <id>` loads the file it names, and when the bundle it replaces came
+from the other file, reports
+`<file>: loaded in place of <other file>, which has the same bundle id`.
+
 ## Giving a bundle
 
 ```text
