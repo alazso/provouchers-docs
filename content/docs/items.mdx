@@ -54,7 +54,7 @@ item:
     pattern: sentry
   item-model: "minecraft:diamond_chestplate"   # modern model selector (1.21.4+)
   hide-tooltip: false    # hide the item's entire tooltip
-  color: "#FF5555"       # dye leather armor, potions, or maps
+  color: "#FF5555"       # dye leather armor or potions; maps only on 26.1 and 26.2
 ```
 
 `hide-tooltip` hides the tooltip of the vouchers players hold, including a
@@ -68,7 +68,8 @@ them. `item-model` is the successor to custom model data; set whichever your
 resource pack uses.
 
 `color` dyes leather armor and wolf armor, tints a potion or tipped arrow, or colors
-a filled map; it is ignored on any other material. The value is a named color
+a filled map on Minecraft 26.1 and 26.2; it is ignored on any other material, and on a
+filled map from Minecraft 26.3 on, where maps have no color. The value is a named color
 (`red`, `lime`, `aqua`, ...), a `#RRGGBB` hex string, or an `r,g,b` triple
 (`255,85,85`).
 

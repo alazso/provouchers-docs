@@ -726,11 +726,13 @@ Lines about items, heads, sounds and fireworks (see [Items](#items)):
   - one that is text.
 - **Tooltips.** `components.hide-tooltip` and a keyed `hide-tool-tip` are not imported
   while `hide-tooltip-advanced` names a data component, such as `enchantments`, since
-  CrazyVouchers then shows the tooltip again. When the component exists in only some of
-  Minecraft 26.1 to 26.3, such as `waxed`, the import keeps `hide-tooltip: true`. A keyed
-  `hide-tooltip-advanced` that names a data component is not imported, since ProVouchers
-  hides the whole tooltip or none of it. Each of these gets a line, and the one for a
-  component such as `waxed` names its versions.
+  CrazyVouchers then shows the tooltip again. When a version of Minecraft 26.1 to 26.4
+  has none of the components it names, as 26.1 and 26.2 have no `waxed`, the import
+  keeps `hide-tooltip: true`. With `map_color` beside `waxed`, every version has one of
+  them, so the hidden tooltip is not imported. A keyed `hide-tooltip-advanced` that
+  names a data component is not imported, since ProVouchers hides the whole tooltip or
+  none of it. Each of these gets a line, and the one for a component such as `waxed`
+  names its versions.
 - **Colors and banner patterns.** A `settings.color` or `settings.rgb`, on the voucher or
   in a keyed `items` entry, on a vanilla shield or any other vanilla item that is not a
   leather item, potion or tipped arrow, and a keyed `settings.patterns` on a banner or
@@ -738,14 +740,14 @@ Lines about items, heads, sounds and fireworks (see [Items](#items)):
   gives no color, with a line. A color on an item of a plugin, or one read from `data`,
   gets a line naming the kinds of item on which CrazyVouchers and ProVouchers can differ.
   On an item of Nexo, Oraxen or ItemsAdder, or one read from `data`, these are a shield,
-  which CrazyVouchers alone gives a base color; wolf armor or a filled map, which
-  ProVouchers alone colors, unless the color is one such as `1,2` that gives none; and,
-  for the voucher's own item, a potion or tipped arrow, whose potion type, effects and
-  custom potion name CrazyVouchers drops, and its color too for a value such as `1,2`. On
-  a CraftEngine or HMCWraps item, and for a color CrazyVouchers fails on, such as
-  `10, 20, 30`, the line names only the shield. A banner or shield in an `items` line
-  with options CrazyVouchers reads as enchantments gets a line, since CrazyVouchers gives
-  it patterns from those options, which the import does not convert.
+  which CrazyVouchers alone gives a base color; wolf armor, or a filled map on Minecraft
+  26.1 and 26.2, which ProVouchers alone colors, unless the color is one such as `1,2`
+  that gives none; and, for the voucher's own item, a potion or tipped arrow, whose
+  potion type, effects and custom potion name CrazyVouchers drops, and its color too for
+  a value such as `1,2`. On a CraftEngine or HMCWraps item, and for a color CrazyVouchers
+  fails on, such as `10, 20, 30`, the line names only the shield. A banner or shield in
+  an `items` line with options CrazyVouchers reads as enchantments gets a line, since
+  CrazyVouchers gives it patterns from those options, which the import does not convert.
 - **Trims.** A `display-trim`, a keyed `settings.trim` or an `items` line `Trim` on an item
   ProVouchers does not trim, such as `paper` or a `diamond_sword`, gets a line and is not
   imported, since ProVouchers trims only a helmet, chestplate, leggings, boots or wolf
