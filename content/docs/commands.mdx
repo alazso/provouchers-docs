@@ -49,6 +49,9 @@ Running `give` from the console requires naming a player. By default vouchers st
 a voucher set to `stackable: false` is stamped per item and does not stack (see
 [Anti-Dupe](/docs/anti-dupe)).
 
+`give` reaches only a player who is online, so a webstore that runs it has to wait for
+the buyer to be online; see [Webstore delivery](/docs/webstores).
+
 ### giveall
 
 ```text
@@ -67,12 +70,16 @@ optional permission node. To reach an offline player, use `stashgive`.
 ```
 
 Queues a voucher in a player's [Stash](/docs/stash) instead of handing over an item.
-The target may be online or any player who has joined the server before, so this is how
-you deliver a reward to someone who is offline. They claim it with `/stash`.
+The target may be online or offline, as long as the server knows their name (see
+[Webstore delivery](/docs/webstores#which-command-to-run)), so this is how you deliver a
+reward to someone who is offline. They claim it with `/stash`.
 
 The optional argument after the amount is the voucher's `%arg%` when its rewards run.
 It may contain spaces, and its first 255 characters are kept. It is the only way a
 voucher gets an argument.
+
+`stashgive` is the command to have a webstore run for a purchase, since it reaches
+buyers who are offline; see [Webstore delivery](/docs/webstores).
 
 ### bundle
 

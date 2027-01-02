@@ -772,7 +772,7 @@ Lines about items, heads, sounds and fireworks (see [Items](#items)):
    imported. Let players redeem their items before the switch, or replace them after it,
    for example with [`/voucher stashgive`](/docs/commands#stashgive), which reaches
    offline players too.
-2. **Keep players off the server until step 9 is done.** The import goes live as soon as
+2. **Keep players off the server until step 10 is done.** The import goes live as soon as
    it ends: every player with `provouchers.redeem`, which every player has by default, can
    then redeem with `/voucher redeem` each imported code that is not held or disabled in
    CrazyVouchers, including the codes already used up in CrazyVouchers. Turn on the
@@ -836,10 +836,33 @@ Lines about items, heads, sounds and fireworks (see [Items](#items)):
      permission: only online players who have it get the voucher, and when none does the
      reply is `No online player has that permission.` Leave it out to give the voucher to
      every online player.
-9. **Test as a player who is not an operator**, in survival mode: redeem an imported
-   voucher and code, including one with conditions, and check that a held one is
-   refused.
-10. **Let players back in.** If CrazyVouchers is still installed, stop the server, remove
+9. **Rewrite the webstore's commands.** CrazyVouchers 6.0.2 registers `/crazyvouchers`,
+   with the aliases `/vouchers` and `/voucher`, and gives a voucher with
+   `/crazyvouchers give <voucher> <amount> <player> [argument]`. Once its jar is removed,
+   a webstore or any other plugin that runs `crazyvouchers give` gets an unknown command
+   and delivers nothing. One written as `voucher give` or `vouchers give` reaches
+   ProVouchers' `give` instead, which gives nothing to a player who is offline and refuses
+   an argument. Rewrite each store command as `voucher stashgive`, with the voucher id as
+   the import wrote it (see [What the import does](#what-the-import-does)). It queues the
+   voucher for a buyer who is online or whose name the server knows (see
+   [Webstore delivery](/docs/webstores#which-command-to-run)), and queues nothing for any
+   other name. A CrazyVouchers argument goes after the amount.
+
+   ```text
+   crazyvouchers give VIP 1 {username}     # CrazyVouchers 6.0.2
+   voucher stashgive {username} vip 1      # ProVouchers
+   ```
+
+   `{username}` is Tebex's placeholder for the buyer's name; use your store's own. While
+   the CrazyVouchers jar is installed, `/voucher` reaches CrazyVouchers (see step 4), so a
+   command the store may run before you remove it needs `provouchers:voucher stashgive`.
+   ProVouchers sends its reply to the sender that ran the command, such as the console,
+   while CrazyVouchers 6.0.2 sent its reply for an online player to that player. See
+   [Webstore delivery](/docs/webstores) for each reply.
+10. **Test as a player who is not an operator**, in survival mode: redeem an imported
+    voucher and code, including one with conditions, and check that a held one is
+    refused.
+11. **Let players back in.** If CrazyVouchers is still installed, stop the server, remove
     its jar and start the server again. Then turn the whitelist off, or, if players should
     redeem codes, grant `provouchers.redeem` to the default group again. Keep
     `plugins/CrazyVouchers`, or its backup, for as long as you may import from it again

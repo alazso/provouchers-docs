@@ -1,0 +1,148 @@
+---
+title: Webstore delivery
+description: Have a webstore deliver vouchers with a console command, to buyers who are online or offline.
+---
+
+A webstore such as Tebex delivers a purchase by running a command on your server after
+the payment. This page covers which ProVouchers command to have it run, what the console
+shows back, and what happens when the buyer is offline or their inventory is full.
+
+## Which command to run
+
+Have the store run `stashgive`:
+
+```text
+voucher stashgive {username} vip 1
+```
+
+`/voucher stashgive <player> <id> [amount] [argument]` queues the voucher in the player's
+[Stash](/docs/stash), whether they are online or offline, and they claim it with
+`/stash`. Put your store's player-name placeholder where the player goes. On Tebex that
+is `{username}`, the name the buyer used to log in or to buy, listed on its
+[An Introduction To Commands](https://docs.tebex.io/creators/command-management/an-introduction-to-commands)
+page.
+
+`stashgive` needs:
+
+- **A player the server knows.** The player is a name, not a UUID. `stashgive` finds a
+  player who is online, or a name in the server's user cache (`usercache.json`), which
+  normally holds each player who has joined and each name the server has looked up, such
+  as with `/whitelist add`. The cache keeps a limited number of recent names, so a player
+  who last joined long ago, has changed their name since, or has never joined can be
+  missing from it. For such a name it prints `command.stashgive.unknown-target` and
+  queues nothing. A store that runs the command while the buyer is online avoids this,
+  since an online player is always found.
+- **A loaded voucher id**, in any letter case. An unknown id prints
+  `command.unknown-voucher`.
+- **The Stash turned on**, with `stash.enabled: true` in `config.yml`, the default. With
+  it off, `stashgive` still prints its success line and stores the voucher, but `/stash`
+  is not registered, so the player cannot claim it until you turn the Stash back on.
+- **`provouchers.stashgive`**, which the console has.
+
+A voucher with `enabled: false`, such as one the
+[CrazyVouchers import](/docs/switching-from-crazyvouchers) holds for review, is queued
+too, and the player's claim is refused until you enable it.
+
+With `stash.expire-after` set, a queued purchase lapses if the player does not claim it
+in time, and it is removed with no line on the console (see [Expiry](/docs/stash#expiry)).
+Leave it blank, the default, on a server that sells through the Stash. A claim also runs
+the voucher's [conditions](/docs/conditions): when they fail, the claim is refused and the
+voucher stays in the Stash (see [Claim rules](/docs/stash#claim-rules)).
+
+ProVouchers sends no message to an online player when a voucher reaches their Stash.
+With `stash.notify-on-join: true`, the default, the player is told the next time they
+join. To tell them at once, add a message command of your own to the store package.
+
+### give needs the buyer online
+
+`/voucher give <id> [amount] [player]` puts the voucher item in the inventory of a player
+who is online. From the console, name both the amount and the player:
+
+```text
+voucher give vip 1 {username}
+```
+
+When no online player matches the name, it prints `command.give.no-target` and gives
+nothing. So with `give`, the store has to wait until the buyer is online before it runs
+the command. Use `give` only if your store can hold a command until then, and
+`stashgive` otherwise.
+
+The success line prints as soon as the give starts. A player who logs out before the
+item reaches them gets the whole amount in their Stash, or, with `stash.enabled: false`,
+the console logs that it could not be given.
+
+### A full inventory
+
+`stashgive` hands over no item, so a full inventory does not affect it. For `give`, what
+does not fit follows `stash.overflow` in `config.yml`:
+
+| `stash.overflow` | What does not fit |
+| --- | --- |
+| `drop` (the default) | Drops at the player's feet. |
+| `stash` | Is queued in the player's Stash. With `stash.enabled: false`, it drops instead. |
+
+`/voucher reload` applies a change to `stash.overflow`.
+
+## What the console shows
+
+ProVouchers answers the sender that ran the command: the console when the store's plugin
+runs it as the console, or the RCON client when the store connects over RCON. The player
+who gets the voucher does not see the reply. These are the replies, with their English
+defaults:
+
+| Result | Key in the lang file | English default |
+| --- | --- | --- |
+| `stashgive` queued the voucher | `command.stashgive.success` | `Stashed 1x vip for Steve.` |
+| `stashgive` named a player the server does not know | `command.stashgive.unknown-target` | `No player named Steve has joined this server.` |
+| `give` gave the voucher | `command.give.success` | `Gave 1x vip to Steve.` |
+| `give` named no online player | `command.give.no-target` | `No online player matched that target.` |
+| `give` ran from the console without a player | `command.give.needs-target`, then `command.give.usage` | `Run this in-game, or name a target player from the console.`, then `Usage: /voucher give <id> [amount] [player]` |
+| Either named a voucher that is not loaded | `command.unknown-voucher` | `Unknown voucher vipp.` |
+
+Each line starts with the `prefix`, `ProVouchers » ` in English, so the console shows
+`ProVouchers » Stashed 1x vip for Steve.` The voucher in a line is its id, and the player
+is the name as the server knows it.
+
+The text comes from the lang file in `plugins/ProVouchers/lang/` for the language that
+`locale.default` in `config.yml` sets, since the console always uses the default language
+(see [Localization](/docs/localization)). A store that matches the reply has to match
+your server's wording: another default language or an edited lang file prints other
+text.
+
+A command the server cannot parse, such as one with an amount of 0 or above 2304, gets
+the server's own command error instead, which no lang file sets.
+
+The success line of `stashgive` means the voucher is queued. The write to the database
+runs right after it, and a write that fails logs a warning that starts with
+`Failed to stash voucher`.
+
+## Passing an argument
+
+`stashgive` takes an argument after the amount, which the voucher's rewards get as
+`%arg%` when the player claims it:
+
+```text
+voucher stashgive {username} rank_upgrade 1 gold
+```
+
+The amount has to come before the argument. The argument may contain spaces, and its
+first 255 characters are kept. `give` takes no argument, and `%arg%` is empty when a
+voucher item is redeemed, so a voucher whose rewards use `%arg%` has to be delivered with
+`stashgive`.
+
+## Bundles
+
+To sell several vouchers as one package, `voucher bundle stash {username} starter`
+queues every voucher a [bundle](/docs/bundles) lists, with the same player rules as
+`stashgive`, and answers with `command.bundle.stash.success`. That line names the bundle
+by its `display-name` as plain text, or by its id when it has none, so a bundle `starter`
+with the display name `Starter Kit` prints `Stashed 1x bundle Starter Kit for Steve.`
+
+The command queues nothing from a bundle it refuses, and prints one of these instead:
+
+| Result | Key in the lang file | English default |
+| --- | --- | --- |
+| The bundle id is not loaded | `command.unknown-bundle` | `Unknown bundle startr.` |
+| The bundle has `enabled: false` | `command.bundle.disabled` | `Bundle Starter Kit is disabled.` |
+| The bundle lists a voucher that is not loaded | `command.bundle.unknown-vouchers` | `Bundle Starter Kit lists vouchers that are not loaded: vipp. Nothing was given.` |
+| The amount would give more than 2304 of one voucher | `command.bundle.too-many` | `1000x Starter Kit would give more than 2304 of crate_key at once. Nothing was given.` |
